@@ -66,35 +66,49 @@ export function Navbar({
         logo={
           <span
             dir="ltr"
-            className="inline-flex items-center justify-center font-bold tracking-tight select-none h-7"
+            className="relative inline-grid place-items-center h-7 min-w-[96px] select-none"
           >
             <span
-              className={`inline-block transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                showLogoMark ? 'translate-x-[3px] scale-110' : 'translate-x-0 scale-100'
+              className={`col-start-1 row-start-1 inline-flex items-center justify-center font-bold tracking-tight transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                showLogoMark ? 'opacity-0 scale-90' : 'opacity-100 scale-100'
               }`}
             >
-              N
+              <span
+                className={`inline-block transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  showLogoMark ? 'translate-x-[5px]' : 'translate-x-0'
+                }`}
+              >
+                N
+              </span>
+              <span
+                className={`inline-block overflow-hidden whitespace-nowrap transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  showLogoMark ? 'max-w-0 opacity-0 scale-x-0' : 'max-w-[36px] opacity-100 scale-x-100'
+                }`}
+              >
+                OVA
+              </span>
+              <span
+                className={`inline-block transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  showLogoMark ? '-translate-x-[5px]' : 'translate-x-0'
+                }`}
+              >
+                W
+              </span>
+              <span
+                className={`inline-block overflow-hidden whitespace-nowrap transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  showLogoMark ? 'max-w-0 opacity-0 scale-x-0' : 'max-w-[26px] opacity-100 scale-x-100'
+                }`}
+              >
+                EB
+              </span>
             </span>
+
             <span
-              className={`inline-block overflow-hidden whitespace-nowrap transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                showLogoMark ? 'max-w-0 opacity-0 scale-x-0' : 'max-w-[36px] opacity-100 scale-x-100'
+              className={`col-start-1 row-start-1 inline-flex items-center justify-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                showLogoMark ? 'opacity-100 scale-100' : 'opacity-0 scale-75'
               }`}
             >
-              OVA
-            </span>
-            <span
-              className={`inline-block transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                showLogoMark ? '-translate-x-[3px] scale-110' : 'translate-x-0 scale-100'
-              }`}
-            >
-              W
-            </span>
-            <span
-              className={`inline-block overflow-hidden whitespace-nowrap transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                showLogoMark ? 'max-w-0 opacity-0 scale-x-0' : 'max-w-[26px] opacity-100 scale-x-100'
-              }`}
-            >
-              EB
+              <NovawebLogo className="size-7 shrink-0" />
             </span>
           </span>
         }
