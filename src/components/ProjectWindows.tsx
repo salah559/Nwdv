@@ -1,8 +1,54 @@
 import { ExternalLink, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Lang, ProjectCaseStudy, StudioContent } from '../data/novawebData';
 import { CLIENT_MARKS, NOVAWEB_CONTACT } from '../data/novawebData';
 import { ScrollReveal } from './ScrollReveal';
+
+function ProjectCardShell({ children }: { children: ReactNode }) {
+  const [tilt, setTilt] = useState({ x: 0, y: 0, mx: 50, my: 50, active: false });
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    setTilt({
+      x: -(py - 0.5) * 5.5,
+      y: (px - 0.5) * 5.5,
+      mx: px * 100,
+      my: py * 100,
+      active: true,
+    });
+  };
+
+  const handleMouseLeave = () => {
+    setTilt((prev) => ({ ...prev, x: 0, y: 0, active: false }));
+  };
+
+  return (
+    <div
+      className="[perspective:1200px]"
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+    >
+      <div
+        className="group/card relative flex flex-col overflow-hidden rounded-[24px] border border-foreground/[0.08] bg-card/95 shadow-[0_24px_60px_-36px_rgb(0_0_0/0.18)] dark:shadow-[0_36px_80px_-40px_rgb(0_0_0/0.55)] transition-[border-color,transform,box-shadow] duration-300 ease-out will-change-transform hover:border-accent/50 hover:shadow-[0_32px_80px_-32px_color-mix(in_srgb,var(--accent)_28%,transparent)]"
+        style={{
+          transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) translateY(${tilt.active ? '-4px' : '0px'})`,
+        }}
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-300"
+          style={{
+            opacity: tilt.active ? 1 : 0,
+            background: `radial-gradient(420px circle at ${tilt.mx}% ${tilt.my}%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%)`,
+          }}
+        />
+        {children}
+      </div>
+    </div>
+  );
+}
 
 interface ProjectWindowsProps {
   content: StudioContent;
