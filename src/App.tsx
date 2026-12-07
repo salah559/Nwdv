@@ -4,7 +4,7 @@ import { FaqAndContactSection } from './components/FaqAndContactSection';
 import { HeroStage } from './components/HeroStage';
 import { Navbar } from './components/Navbar';
 import { PricingSection } from './components/PricingSection';
-import { ProjectWindows } from './components/ProjectWindows';
+import { CenterFlowProjects } from './components/CenterFlowProjects';
 import { ScrollReveal } from './components/ScrollReveal';
 import type { AccentTheme, Lang } from './data/novawebData';
 import { STUDIO_TRANSLATIONS } from './data/novawebData';
@@ -78,13 +78,7 @@ export default function App() {
             isDark ? 'bg-[#070a09]/60' : 'bg-white/64'
           }`}
         >
-          <ProjectWindows
-            content={content}
-            lang={lang}
-            onSelectProjectForBrief={(projectTitle) =>
-              setSelectedPackage(`${content.pricingSection.tiers[1]?.name ?? 'Store Website'} — ${projectTitle}`)
-            }
-          />
+          <CenterFlowProjects content={content} lang={lang} />
 
           {/* Editorial Sticky-Split 3-Pillar Services Section */}
           <section id="process" aria-labelledby="process-title" className="scroll-mt-24 pb-24 sm:pb-36">
