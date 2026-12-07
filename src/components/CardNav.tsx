@@ -60,6 +60,7 @@ export interface CardNavProps {
   linkComponent?: ElementType;
   onLinkClick?: (link: CardNavLink, item: CardNavItem, event: ReactMouseEvent<HTMLElement>) => void;
   ariaLabel?: string;
+  controls?: ReactNode;
   className?: string;
   style?: CSSProperties;
 }
@@ -215,6 +216,7 @@ const CardNav = ({
   linkComponent: LinkComponentProp = 'a',
   onLinkClick,
   ariaLabel = 'Main',
+  controls,
   className = '',
   style
 }: CardNavProps) => {
@@ -529,7 +531,10 @@ const CardNav = ({
             </LinkComponent>
           )}
 
-          {cta && !narrow && ctaButton(cta, false)}
+          <div className="card-nav__actions">
+            {controls}
+            {cta && !narrow && ctaButton(cta, false)}
+          </div>
         </div>
 
         <div ref={contentRef} id={contentId} className={CONTENT} aria-hidden={!open}>

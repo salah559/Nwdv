@@ -155,6 +155,12 @@
   display: block;
 }
 
+.card-nav__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .card-nav__cta {
   appearance: none;
   border: 0;

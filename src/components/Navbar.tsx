@@ -1,3 +1,5 @@
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons';
 import CardNav, { type CardNavItem } from './CardNav';
 import type { Lang, StudioContent } from '../data/novawebData';
 import { NovawebLogo } from './NovawebLogo';
@@ -13,7 +15,10 @@ interface NavbarProps {
 
 export function Navbar({
   content,
+  lang,
+  onChangeLang,
   isDark,
+  onToggleDark,
   inFullscreenScreen = false,
 }: NavbarProps) {
   const items: CardNavItem[] = [
@@ -59,6 +64,39 @@ export function Navbar({
         logoHref="#top"
         items={items}
         cta={{ label: content.nav.cta, href: '#contact' }}
+        controls={
+          <div className="inline-flex items-center gap-1.5">
+            <div className="inline-flex items-center rounded-lg border border-foreground/10 bg-foreground/5 p-0.5">
+              {(['ar', 'en', 'fr'] as Lang[]).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => onChangeLang(code)}
+                  className={`px-2 py-1 text-[11px] font-semibold uppercase rounded-md transition-colors ${
+                    lang === code
+                      ? 'bg-foreground text-background'
+                      : 'opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={onToggleDark}
+              aria-label={isDark ? content.dock.dayLabel : content.dock.nightLabel}
+              title={isDark ? content.dock.dayLabel : content.dock.nightLabel}
+              className="inline-flex size-9 items-center justify-center rounded-xl border border-foreground/10 bg-foreground/5 transition-colors hover:bg-foreground/10"
+            >
+              {isDark ? (
+                <HugeiconsIcon icon={Sun03Icon} size={16} />
+              ) : (
+                <HugeiconsIcon icon={Moon02Icon} size={16} />
+              )}
+            </button>
+          </div>
+        }
         theme={isDark ? 'dark' : 'light'}
         surface="glass"
         intro={false}
