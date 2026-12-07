@@ -1,5 +1,5 @@
 import { CheckCircle2, CornerDownLeft, CornerDownRight, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Lang, StudioContent } from '../data/novawebData';
 import { NOVAWEB_CONTACT } from '../data/novawebData';
 
@@ -10,6 +10,28 @@ interface FaqAndContactSectionProps {
   contactProgressRef: React.RefObject<number>;
   selectedPackage: string;
   onChangeSelectedPackage: (pkg: string) => void;
+}
+
+interface WirePath {
+  d: string;
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
+}
+
+interface FaqWiresState {
+  w: number;
+  h: number;
+  leftWires: WirePath[];
+  rightWire: WirePath | null;
+}
+
+interface ContactWiresState {
+  w: number;
+  h: number;
+  leftWire: WirePath | null;
+  rightWire: WirePath | null;
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -28,6 +50,20 @@ export function FaqAndContactSection({
 }: FaqAndContactSectionProps) {
   const faqRef = useRef<HTMLElement>(null);
   const contactRef = useRef<HTMLElement>(null);
+
+  // DOM measurement refs for 1:1 pixel-exact SVG wiring
+  const faqStickyRef = useRef<HTMLDivElement>(null);
+  const faqHubBoxRef = useRef<HTMLDivElement>(null);
+  const faqItemRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const faqAnswerBoxRef = useRef<HTMLDivElement>(null);
+
+  const contactStickyRef = useRef<HTMLDivElement>(null);
+  const contactHubBoxRef = useRef<HTMLDivElement>(null);
+  const contactLeftCardRef = useRef<HTMLDivElement>(null);
+  const contactRightCardRef = useRef<HTMLDivElement>(null);
+
+  const [faqWires, setFaqWires] = useState<FaqWiresState>({ w: 0, h: 0, leftWires: [], rightWire: null });
+  const [contactWires, setContactWires] = useState<ContactWiresState>({ w: 0, h: 0, leftWire: null, rightWire: null });
 
   const [faqP, setFaqP] = useState(0);
   const [contactP, setContactP] = useState(0);
@@ -50,6 +86,115 @@ export function FaqAndContactSection({
   );
   const activeFaqIndex = manualFaqIdx !== null ? manualFaqIdx : scrollDrivenFaqIdx;
   const currentFaq = faqs[activeFaqIndex] || faqs[0];
+
+  const measureAllWires = useCallback(() => {
+    // 1. Measure exact desktop FAQ button & Answer Card ports relative to sticky viewport
+    if (faqStickyRef.current && faqHubBoxRef.current && faqAnswerBoxRef.current) {
+      const stageRect = faqStickyRef.current.getBoundingClientRect();
+      const hubRect = faqHubBoxRef.current.getBoundingClientRect();
+      const ansRect = faqAnswerBoxRef.current.getBoundingClientRect();
+
+      if (stageRect.width > 100 && hubRect.width > 10 && ansRect.width > 10) {
+        const hubLeftX = hubRect.left - stageRect.left;
+        const hubRightX = hubRect.right - stageRect.left;
+        const hubCenterY = hubRect.top + hubRect.height / 2 - stageRect.top;
+
+        const leftWires: WirePath[] = faqs.map((_, idx) => {
+          const li = faqItemRefs.current[idx];
+          if (!li) {
+            return { d: '', startX: hubLeftX, startY: hubCenterY, endX: hubLeftX, endY: hubCenterY };
+          }
+          const r = li.getBoundingClientRect();
+          const endX = r.right - stageRect.left;
+          const endY = r.top + r.height / 2 - stageRect.top;
+          const portSpread = (idx - (faqs.length - 1) / 2) * 8;
+          const startY = hubCenterY + portSpread;
+          const ctrlX = hubLeftX - (hubLeftX - endX) * 0.52;
+          return {
+            d: `M ${hubLeftX.toFixed(1)} ${startY.toFixed(1)} C ${ctrlX.toFixed(1)} ${startY.toFixed(1)}, ${ctrlX.toFixed(1)} ${endY.toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`,
+            startX: hubLeftX,
+            startY,
+            endX,
+            endY,
+          };
+        });
+
+        const ansLeftX = ansRect.left - stageRect.left;
+        const ansCenterY = ansRect.top + ansRect.height / 2 - stageRect.top;
+        const rCtrlX = hubRightX + (ansLeftX - hubRightX) * 0.5;
+        const rightWire: WirePath = {
+          d: `M ${hubRightX.toFixed(1)} ${hubCenterY.toFixed(1)} C ${rCtrlX.toFixed(1)} ${hubCenterY.toFixed(1)}, ${rCtrlX.toFixed(1)} ${ansCenterY.toFixed(1)}, ${ansLeftX.toFixed(1)} ${ansCenterY.toFixed(1)}`,
+          startX: hubRightX,
+          startY: hubCenterY,
+          endX: ansLeftX,
+          endY: ansCenterY,
+        };
+
+        setFaqWires({ w: stageRect.width, h: stageRect.height, leftWires, rightWire });
+      }
+    }
+
+    // 2. Measure exact desktop Contact card inlets relative to sticky viewport
+    if (
+      contactStickyRef.current &&
+      contactHubBoxRef.current &&
+      contactLeftCardRef.current &&
+      contactRightCardRef.current
+    ) {
+      const stageRect = contactStickyRef.current.getBoundingClientRect();
+      const hubRect = contactHubBoxRef.current.getBoundingClientRect();
+      const leftRect = contactLeftCardRef.current.getBoundingClientRect();
+      const rightRect = contactRightCardRef.current.getBoundingClientRect();
+
+      if (stageRect.width > 100 && hubRect.width > 10 && leftRect.width > 10) {
+        const hubBotY = hubRect.bottom - stageRect.top;
+        const hubLeftX = hubRect.left + hubRect.width * 0.34 - stageRect.left;
+        const hubRightX = hubRect.left + hubRect.width * 0.66 - stageRect.left;
+
+        const lEndX = leftRect.left + leftRect.width / 2 - stageRect.left;
+        const lEndY = leftRect.top - stageRect.top;
+        const lCtrlY = hubBotY + (lEndY - hubBotY) * 0.55;
+
+        const rEndX = rightRect.left + rightRect.width / 2 - stageRect.left;
+        const rEndY = rightRect.top - stageRect.top;
+        const rCtrlY = hubBotY + (rEndY - hubBotY) * 0.55;
+
+        setContactWires({
+          w: stageRect.width,
+          h: stageRect.height,
+          leftWire: {
+            d: `M ${hubLeftX.toFixed(1)} ${hubBotY.toFixed(1)} C ${hubLeftX.toFixed(1)} ${lCtrlY.toFixed(1)}, ${lEndX.toFixed(1)} ${(hubBotY + (lEndY - hubBotY) * 0.3).toFixed(1)}, ${lEndX.toFixed(1)} ${lEndY.toFixed(1)}`,
+            startX: hubLeftX,
+            startY: hubBotY,
+            endX: lEndX,
+            endY: lEndY,
+          },
+          rightWire: {
+            d: `M ${hubRightX.toFixed(1)} ${hubBotY.toFixed(1)} C ${hubRightX.toFixed(1)} ${rCtrlY.toFixed(1)}, ${rEndX.toFixed(1)} ${(hubBotY + (rEndY - hubBotY) * 0.3).toFixed(1)}, ${rEndX.toFixed(1)} ${rEndY.toFixed(1)}`,
+            startX: hubRightX,
+            startY: hubBotY,
+            endX: rEndX,
+            endY: rEndY,
+          },
+        });
+      }
+    }
+  }, [faqs]);
+
+  useLayoutEffect(() => {
+    measureAllWires();
+  }, [measureAllWires, lang, submitted]);
+
+  useEffect(() => {
+    const ro = new ResizeObserver(() => measureAllWires());
+    if (faqStickyRef.current) ro.observe(faqStickyRef.current);
+    if (contactStickyRef.current) ro.observe(contactStickyRef.current);
+    window.addEventListener('resize', measureAllWires, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measureAllWires);
+    };
+  }, [measureAllWires]);
 
   useEffect(() => {
     if (!selectedPackage && content.pricingSection.tiers[0]) {
@@ -94,7 +239,7 @@ export function FaqAndContactSection({
     setSubmitted(true);
   };
 
-  // --- FAQ Choreography: Center Neural Hub -> Emerald Traces -> Questions & Answer Card ---
+  // --- FAQ Choreography ---
   const faqRetractCards = 1 - smoothstep(0.8, 0.94, faqP);
   const faqRetractWires = 1 - smoothstep(0.84, 0.97, faqP);
   const faqRetractHub = 1 - smoothstep(0.88, 0.99, faqP);
@@ -104,7 +249,7 @@ export function FaqAndContactSection({
   const faqLeftT = smoothstep(0.22, 0.5, faqP) * faqRetractCards;
   const faqRightT = smoothstep(0.28, 0.56, faqP) * faqRetractCards;
 
-  // --- Contact Choreography: Upper-Center Hub -> 2-Way Circuit -> Studio Info & Project Brief ---
+  // --- Contact Choreography ---
   const contRetractCards = 1 - smoothstep(0.8, 0.94, contactP);
   const contRetractWires = 1 - smoothstep(0.84, 0.97, contactP);
   const contRetractHub = 1 - smoothstep(0.88, 0.99, contactP);
@@ -113,8 +258,6 @@ export function FaqAndContactSection({
   const contHeaderT = smoothstep(0.06, 0.26, contactP) * contRetractCards;
   const contWireT = smoothstep(0.14, 0.42, contactP) * contRetractWires;
   const contCardT = smoothstep(0.26, 0.56, contactP) * contRetractCards;
-
-  const faqPortsY = [155, 208, 260, 312, 365];
 
   return (
     <>
@@ -130,8 +273,108 @@ export function FaqAndContactSection({
           className="pointer-events-none absolute top-[70svh] h-px w-px scroll-mt-0"
         />
 
-        <div className="sticky top-0 flex h-svh min-h-[620px] items-center overflow-hidden bg-transparent">
-          {/* Desktop Center Logo Hub Frame at (50vw, 50vh + 2vh) */}
+        <div
+          ref={faqStickyRef}
+          className="sticky top-0 flex h-svh min-h-[620px] items-center overflow-hidden bg-transparent"
+        >
+          {/* Desktop 1:1 Pixel SVG Neural Wiring Overlay connecting real DOM Hub -> real Question Buttons -> real Answer Card */}
+          {faqWires.w > 0 && faqWires.h > 0 && (
+            <svg
+              viewBox={`0 0 ${faqWires.w} ${faqWires.h}`}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-10 hidden h-full w-full overflow-visible md:block"
+            >
+              {faqWires.leftWires.map((wire, idx) => {
+                if (!wire.d) return null;
+                const active = idx === activeFaqIndex;
+                return (
+                  <g key={`wire-${idx}`}>
+                    {active && (
+                      <path
+                        d={wire.d}
+                        fill="none"
+                        stroke="var(--accent)"
+                        strokeWidth="6"
+                        strokeLinecap="round"
+                        opacity={0.18 * faqWireT}
+                        pathLength={1}
+                        strokeDasharray="1"
+                        strokeDashoffset={1 - faqWireT}
+                      />
+                    )}
+                    <path
+                      d={wire.d}
+                      fill="none"
+                      stroke="var(--accent)"
+                      strokeWidth={active ? '2.2' : '1.3'}
+                      strokeLinecap="round"
+                      opacity={active ? 0.92 : 0.28}
+                      pathLength={1}
+                      strokeDasharray="1"
+                      strokeDashoffset={1 - faqWireT}
+                    />
+                    <circle
+                      cx={wire.startX}
+                      cy={wire.startY}
+                      r={active ? '2.8' : '2'}
+                      fill="var(--accent)"
+                      opacity={faqHubT * (active ? 0.95 : 0.45)}
+                    />
+                    <circle
+                      cx={wire.endX}
+                      cy={wire.endY}
+                      r={active ? '4' : '2.4'}
+                      fill="var(--accent)"
+                      opacity={faqWireT > 0.84 ? (active ? 1 : 0.45) : 0}
+                    />
+                  </g>
+                );
+              })}
+
+              {faqWires.rightWire && (
+                <g>
+                  <path
+                    d={faqWires.rightWire.d}
+                    fill="none"
+                    stroke="var(--accent)"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                    opacity={0.16 * faqWireT}
+                    pathLength={1}
+                    strokeDasharray="1"
+                    strokeDashoffset={1 - faqWireT}
+                  />
+                  <path
+                    d={faqWires.rightWire.d}
+                    fill="none"
+                    stroke="var(--accent)"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    opacity={0.92}
+                    pathLength={1}
+                    strokeDasharray="1"
+                    strokeDashoffset={1 - faqWireT}
+                  />
+                  <circle
+                    cx={faqWires.rightWire.startX}
+                    cy={faqWires.rightWire.startY}
+                    r="2.8"
+                    fill="var(--accent)"
+                    opacity={faqHubT * 0.95}
+                  />
+                  <circle
+                    cx={faqWires.rightWire.endX}
+                    cy={faqWires.rightWire.endY}
+                    r="4"
+                    fill="var(--accent)"
+                    opacity={faqWireT > 0.84 ? 1 : 0}
+                  />
+                </g>
+              )}
+            </svg>
+          )}
+
+          {/* Desktop Center Logo Hub Frame at exact (50vw, 50vh + 2vh) */}
           <div
             className="pointer-events-none absolute left-1/2 top-[calc(50%+2vh)] z-20 hidden -translate-x-1/2 -translate-y-1/2 md:block"
             style={{ opacity: faqHubT }}
@@ -149,7 +392,10 @@ export function FaqAndContactSection({
                 className="absolute left-1/2 top-1/2 rounded-[22px] border border-accent/65"
               />
             ))}
-            <div className="relative size-[82px] rounded-[18px] border border-accent/60 bg-transparent shadow-[0_0_40px_-6px_color-mix(in_srgb,var(--accent)_45%,transparent)]" />
+            <div
+              ref={faqHubBoxRef}
+              className="relative size-[82px] rounded-[18px] border border-accent/60 bg-transparent shadow-[0_0_40px_-6px_color-mix(in_srgb,var(--accent)_45%,transparent)]"
+            />
           </div>
 
           {/* Mobile Logo Hub Frame at (50vw, 50vh - 18vh) */}
@@ -165,84 +411,14 @@ export function FaqAndContactSection({
             <div className="relative size-[66px] rounded-[16px] border border-accent/55 bg-transparent shadow-[0_0_32px_-6px_color-mix(in_srgb,var(--accent)_42%,transparent)]" />
           </div>
 
-          {/* Desktop 3-Column Neural Circuit Overlay (dir="ltr" locked for exact SVG alignment) */}
+          {/* Desktop 3-Column Grid (Stationary outer slots so DOM measurement aligns 100% accurately with SVG) */}
           <div dir="ltr" className="relative z-20 mx-auto hidden w-full max-w-[1180px] px-6 md:block lg:px-10">
-            <svg
-              viewBox="0 0 1160 520"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-            >
-              {faqs.map((item, idx) => {
-                const targetY = faqPortsY[idx] ?? 260;
-                const active = idx === activeFaqIndex;
-                const d = `M 538 270 C 500 270, 495 ${targetY}, 456 ${targetY}`;
-                return (
-                  <g key={`wire-${item.id}`}>
-                    {active && (
-                      <path
-                        d={d}
-                        fill="none"
-                        stroke="var(--accent)"
-                        strokeWidth="6"
-                        opacity={0.18 * faqWireT}
-                        pathLength={1}
-                        strokeDasharray="1"
-                        strokeDashoffset={1 - faqWireT}
-                      />
-                    )}
-                    <path
-                      d={d}
-                      fill="none"
-                      stroke="var(--accent)"
-                      strokeWidth={active ? '2.2' : '1.3'}
-                      opacity={active ? 0.92 : 0.26}
-                      pathLength={1}
-                      strokeDasharray="1"
-                      strokeDashoffset={1 - faqWireT}
-                    />
-                    <circle
-                      cx="456"
-                      cy={targetY}
-                      r={active ? '3.5' : '2.2'}
-                      fill="var(--accent)"
-                      opacity={faqWireT > 0.85 ? (active ? 1 : 0.4) : 0}
-                    />
-                  </g>
-                );
-              })}
-
-              {/* Main Emerald Laser Conduit from Center Hub Right Port -> Answer Engine Card */}
-              <path
-                d="M 622 270 L 704 270"
-                fill="none"
-                stroke="var(--accent)"
-                strokeWidth="6"
-                opacity={0.16 * faqWireT}
-                pathLength={1}
-                strokeDasharray="1"
-                strokeDashoffset={1 - faqWireT}
-              />
-              <path
-                d="M 622 270 L 704 270"
-                fill="none"
-                stroke="var(--accent)"
-                strokeWidth="2.2"
-                opacity={0.9}
-                pathLength={1}
-                strokeDasharray="1"
-                strokeDashoffset={1 - faqWireT}
-              />
-              <circle cx="704" cy="270" r="3.5" fill="var(--accent)" opacity={faqWireT > 0.85 ? 1 : 0} />
-            </svg>
-
-            <div className="relative grid grid-cols-[minmax(0,5fr)_140px_minmax(0,5fr)] items-center gap-4">
+            <div className="relative grid grid-cols-[minmax(0,5fr)_148px_minmax(0,5fr)] items-center gap-4">
               {/* Left Column: Questions */}
               <div
                 dir={content.dir}
                 style={{
                   opacity: faqLeftT,
-                  transform: `translate3d(${((1 - faqLeftT) * -22).toFixed(1)}px, 0, 0)`,
                   pointerEvents: faqLeftT > 0.35 ? 'auto' : 'none',
                 }}
               >
@@ -260,14 +436,19 @@ export function FaqAndContactSection({
                   {faqs.map((item, idx) => {
                     const pressed = idx === activeFaqIndex;
                     return (
-                      <li key={item.id}>
+                      <li
+                        key={item.id}
+                        ref={(el) => {
+                          faqItemRefs.current[idx] = el;
+                        }}
+                      >
                         <button
                           type="button"
                           onClick={() => setManualFaqIdx(idx)}
                           aria-pressed={pressed}
                           className={`flex w-full items-center justify-between gap-3 rounded-[16px] px-4 py-2.5 text-start text-[13.5px] font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                             pressed
-                              ? 'border border-accent/60 bg-foreground text-background shadow-[0_0_24px_-8px_color-mix(in_srgb,var(--accent)_55%,transparent)]'
+                              ? 'border border-accent/65 bg-foreground text-background shadow-[0_0_24px_-8px_color-mix(in_srgb,var(--accent)_55%,transparent)]'
                               : 'border border-foreground/[0.08] bg-card text-foreground hover:border-accent/45'
                           }`}
                         >
@@ -290,15 +471,20 @@ export function FaqAndContactSection({
 
               {/* Right Column: Live Answer Panel */}
               <div
+                ref={faqAnswerBoxRef}
                 dir={content.dir}
                 className="[perspective:1100px]"
                 style={{
                   opacity: faqRightT,
-                  transform: `translate3d(${((1 - faqRightT) * 22).toFixed(1)}px, 0, 0) scale(${(0.94 + 0.06 * faqRightT).toFixed(3)})`,
                   pointerEvents: faqRightT > 0.35 ? 'auto' : 'none',
                 }}
               >
-                <div className="relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[22px] border border-accent/45 bg-card p-6 shadow-[0_0_44px_-14px_color-mix(in_srgb,var(--accent)_35%,transparent),0_24px_60px_-34px_rgb(0_0_0/0.3)] lg:p-8">
+                <div
+                  style={{
+                    transform: `scale(${(0.95 + 0.05 * faqRightT).toFixed(3)})`,
+                  }}
+                  className="relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[22px] border border-accent/45 bg-card p-6 shadow-[0_0_44px_-14px_color-mix(in_srgb,var(--accent)_35%,transparent),0_24px_60px_-34px_rgb(0_0_0/0.3)] transition-transform duration-200 lg:p-8"
+                >
                   <span
                     aria-hidden="true"
                     className="absolute inset-x-8 top-0 h-px bg-linear-to-r from-transparent via-accent/70 to-transparent"
@@ -336,7 +522,7 @@ export function FaqAndContactSection({
             </div>
           </div>
 
-          {/* Mobile Layout: Top Title + Center Logo Hub + Emerald Fork -> Question Chips + Answer Card */}
+          {/* Mobile Layout */}
           <div className="relative z-20 mx-auto flex h-full w-full max-w-[420px] flex-col justify-between px-5 pt-16 pb-6 md:hidden">
             <div style={{ opacity: faqLeftT }}>
               <h2 className="text-xl font-medium tracking-tight text-foreground">
@@ -405,7 +591,63 @@ export function FaqAndContactSection({
           className="pointer-events-none absolute top-[65svh] h-px w-px scroll-mt-0"
         />
 
-        <div className="sticky top-0 flex h-svh min-h-[630px] flex-col justify-between overflow-hidden bg-transparent pt-16 pb-5 sm:pt-20 sm:pb-7">
+        <div
+          ref={contactStickyRef}
+          className="sticky top-0 flex h-svh min-h-[630px] flex-col justify-between overflow-hidden bg-transparent pt-16 pb-5 sm:pt-20 sm:pb-7"
+        >
+          {/* Desktop 1:1 Pixel SVG 2-Way Emerald Circuit linking exact Hub Bottom Ports -> Top Center Inlets of Both Cards */}
+          {contactWires.w > 0 && contactWires.h > 0 && (
+            <svg
+              viewBox={`0 0 ${contactWires.w} ${contactWires.h}`}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-10 hidden h-full w-full overflow-visible md:block"
+            >
+              {[contactWires.leftWire, contactWires.rightWire].map(
+                (wire, idx) =>
+                  wire && (
+                    <g key={`ct-wire-${idx}`}>
+                      <path
+                        d={wire.d}
+                        fill="none"
+                        stroke="var(--accent)"
+                        strokeWidth="5.5"
+                        strokeLinecap="round"
+                        opacity={0.14 * contWireT}
+                        pathLength={1}
+                        strokeDasharray="1"
+                        strokeDashoffset={1 - contWireT}
+                      />
+                      <path
+                        d={wire.d}
+                        fill="none"
+                        stroke="var(--accent)"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                        opacity={0.9}
+                        pathLength={1}
+                        strokeDasharray="1"
+                        strokeDashoffset={1 - contWireT}
+                      />
+                      <circle
+                        cx={wire.startX}
+                        cy={wire.startY}
+                        r="2.8"
+                        fill="var(--accent)"
+                        opacity={contHubT * 0.95}
+                      />
+                      <circle
+                        cx={wire.endX}
+                        cy={wire.endY}
+                        r="3.8"
+                        fill="var(--accent)"
+                        opacity={contWireT > 0.84 ? 1 : 0}
+                      />
+                    </g>
+                  ),
+              )}
+            </svg>
+          )}
+
           {/* Top Centered Editorial Title */}
           <div
             className="relative z-20 mx-auto w-full max-w-[1160px] px-5 text-center sm:px-8"
@@ -443,54 +685,30 @@ export function FaqAndContactSection({
                 className="absolute left-1/2 top-1/2 rounded-[22px] border border-accent/65"
               />
             ))}
-            <div className="relative size-[66px] rounded-[17px] border border-accent/60 bg-transparent shadow-[0_0_38px_-6px_color-mix(in_srgb,var(--accent)_44%,transparent)] md:size-[76px]" />
+            <div
+              ref={contactHubBoxRef}
+              className="relative size-[66px] rounded-[17px] border border-accent/60 bg-transparent shadow-[0_0_38px_-6px_color-mix(in_srgb,var(--accent)_44%,transparent)] md:size-[76px]"
+            />
           </div>
 
-          {/* Desktop 2-Way Emerald Circuit + Dual Connected Cards */}
+          {/* Desktop Dual Connected Cards */}
           <div className="relative z-20 mx-auto hidden w-full max-w-[1140px] px-6 md:block lg:px-10">
-            <svg
-              viewBox="0 0 1120 56"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              className="pointer-events-none mx-auto -mb-px block h-[46px] w-full overflow-visible lg:h-[54px]"
-            >
-              <path
-                d="M 544 4 C 544 30, 275 16, 275 56"
-                fill="none"
-                stroke="var(--accent)"
-                strokeWidth="1.8"
-                opacity={0.85}
-                pathLength={1}
-                strokeDasharray="1"
-                strokeDashoffset={1 - contWireT}
-              />
-              <path
-                d="M 576 4 C 576 30, 845 16, 845 56"
-                fill="none"
-                stroke="var(--accent)"
-                strokeWidth="1.8"
-                opacity={0.85}
-                pathLength={1}
-                strokeDasharray="1"
-                strokeDashoffset={1 - contWireT}
-              />
-              <circle cx="275" cy="54" r="3" fill="var(--accent)" opacity={contWireT > 0.85 ? 1 : 0} />
-              <circle cx="845" cy="54" r="3" fill="var(--accent)" opacity={contWireT > 0.85 ? 1 : 0} />
-            </svg>
-
             <div
               dir="ltr"
               className="grid grid-cols-2 items-stretch gap-5 lg:gap-7"
               style={{
                 opacity: contCardT,
-                transform: `translate3d(0, ${((1 - contCardT) * 24).toFixed(1)}px, 0) scale(${(0.92 + 0.08 * contCardT).toFixed(3)})`,
                 pointerEvents: contCardT > 0.35 ? 'auto' : 'none',
               }}
             >
               {/* Left Card: Oran Studio Info + WhatsApp Direct */}
               <div
+                ref={contactLeftCardRef}
                 dir={content.dir}
-                className="relative flex flex-col justify-between overflow-hidden rounded-[22px] border border-foreground/[0.09] bg-card p-5 shadow-[0_24px_60px_-34px_rgb(0_0_0/0.3)] lg:p-6"
+                style={{
+                  transform: `scale(${(0.95 + 0.05 * contCardT).toFixed(3)})`,
+                }}
+                className="relative flex flex-col justify-between overflow-hidden rounded-[22px] border border-foreground/[0.09] bg-card p-5 shadow-[0_24px_60px_-34px_rgb(0_0_0/0.3)] transition-transform duration-200 lg:p-6"
               >
                 <span
                   aria-hidden="true"
@@ -545,8 +763,12 @@ export function FaqAndContactSection({
 
               {/* Right Card: Interactive Project Brief Form */}
               <div
+                ref={contactRightCardRef}
                 dir={content.dir}
-                className="relative overflow-hidden rounded-[22px] border border-accent/40 bg-card p-5 shadow-[0_24px_60px_-34px_rgb(0_0_0/0.3)] lg:p-6"
+                style={{
+                  transform: `scale(${(0.95 + 0.05 * contCardT).toFixed(3)})`,
+                }}
+                className="relative overflow-hidden rounded-[22px] border border-accent/40 bg-card p-5 shadow-[0_24px_60px_-34px_rgb(0_0_0/0.3)] transition-transform duration-200 lg:p-6"
               >
                 <span
                   aria-hidden="true"
@@ -652,7 +874,7 @@ export function FaqAndContactSection({
             </div>
           </div>
 
-          {/* Mobile Contact Layout: Vertical Circuit Feeder + Brief/Studio Toggle + Active Card */}
+          {/* Mobile Contact Layout */}
           <div className="relative z-20 mx-auto w-full max-w-[400px] px-5 md:hidden">
             <svg viewBox="0 0 320 30" aria-hidden="true" className="mx-auto block h-6 w-full overflow-visible">
               <path

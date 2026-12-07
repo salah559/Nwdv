@@ -1,11 +1,19 @@
 import { ArrowUpRight, Check } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PricingTier, StudioContent } from '../data/novawebData';
 
 interface PricingSectionProps {
   content: StudioContent;
   pricingProgressRef: React.RefObject<number>;
   onSelectTier: (tierName: string) => void;
+}
+
+interface PricingWire {
+  d: string;
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -42,10 +50,8 @@ function ConnectedPricingCard({
 
   const handleMouseLeave = () => setTilt({ x: 0, y: 0 });
 
-  const fanX = compact ? 0 : idx === 0 ? (1 - revealT) * 28 : idx === 2 ? (1 - revealT) * -28 : 0;
   const fanRotY = compact ? 0 : idx === 0 ? (1 - revealT) * 7 : idx === 2 ? (1 - revealT) * -7 : 0;
-  const yShift = (1 - revealT) * 24;
-  const scale = 0.88 + 0.12 * revealT;
+  const scale = 0.92 + 0.08 * revealT;
 
   return (
     <div
@@ -54,7 +60,7 @@ function ConnectedPricingCard({
       onMouseLeave={handleMouseLeave}
       style={{
         opacity: revealT,
-        transform: `translate3d(${fanX.toFixed(1)}px, ${yShift.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`,
+        transform: `scale(${scale.toFixed(3)})`,
         pointerEvents: revealT > 0.35 ? 'auto' : 'none',
       }}
     >
@@ -70,7 +76,6 @@ function ConnectedPricingCard({
           transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y + fanRotY}deg)`,
         }}
       >
-        {/* Top emerald circuit inlet port */}
         <span
           aria-hidden="true"
           className="absolute inset-x-8 top-0 h-px bg-linear-to-r from-transparent via-accent/75 to-transparent"
@@ -128,9 +133,64 @@ export function PricingSection({
   onSelectTier,
 }: PricingSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
+  const stickyRef = useRef<HTMLDivElement>(null);
+  const hubBoxRef = useRef<HTMLDivElement>(null);
+  const cardSlotRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  const [wireLayout, setWireLayout] = useState<{ w: number; h: number; wires: PricingWire[] }>({
+    w: 0,
+    h: 0,
+    wires: [],
+  });
   const [customScope, setCustomScope] = useState(false);
   const [mobileTierIdx, setMobileTierIdx] = useState(1);
   const [progress, setProgress] = useState(0);
+
+  const tiers = content.pricingSection.tiers;
+
+  const measureWires = useCallback(() => {
+    if (!stickyRef.current || !hubBoxRef.current) return;
+    const stageRect = stickyRef.current.getBoundingClientRect();
+    const hubRect = hubBoxRef.current.getBoundingClientRect();
+    if (stageRect.width < 768 || hubRect.width < 10) return;
+
+    const hubBotY = hubRect.bottom - stageRect.top;
+    const portOffsetsX = [0.28, 0.5, 0.72];
+
+    const wires: PricingWire[] = tiers.map((_, idx) => {
+      const slot = cardSlotRefs.current[idx];
+      const startX = hubRect.left + hubRect.width * (portOffsetsX[idx] ?? 0.5) - stageRect.left;
+      const startY = hubBotY;
+      if (!slot) {
+        return { d: '', startX, startY, endX: startX, endY: startY };
+      }
+      const r = slot.getBoundingClientRect();
+      const endX = r.left + r.width / 2 - stageRect.left;
+      const endY = r.top - stageRect.top;
+      const ctrlY = startY + (endY - startY) * 0.54;
+      const d =
+        idx === 1
+          ? `M ${startX.toFixed(1)} ${startY.toFixed(1)} L ${endX.toFixed(1)} ${endY.toFixed(1)}`
+          : `M ${startX.toFixed(1)} ${startY.toFixed(1)} C ${startX.toFixed(1)} ${ctrlY.toFixed(1)}, ${endX.toFixed(1)} ${(startY + (endY - startY) * 0.3).toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`;
+      return { d, startX, startY, endX, endY };
+    });
+
+    setWireLayout({ w: stageRect.width, h: stageRect.height, wires });
+  }, [tiers]);
+
+  useLayoutEffect(() => {
+    measureWires();
+  }, [measureWires, customScope]);
+
+  useEffect(() => {
+    const ro = new ResizeObserver(() => measureWires());
+    if (stickyRef.current) ro.observe(stickyRef.current);
+    window.addEventListener('resize', measureWires, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measureWires);
+    };
+  }, [measureWires]);
 
   useEffect(() => {
     const updateScroll = () => {
@@ -152,11 +212,6 @@ export function PricingSection({
     };
   }, [pricingProgressRef]);
 
-  // Continuous scroll timeline driven directly from the upper-center WebGL Logo Hub:
-  // 0.02 -> 0.24 : Squircle Hub wraps WebGL Logo at (50%, 50% - 14vh)
-  // 0.14 -> 0.44 : 3-way emerald SVG circuit paths draw outward from bottom of Hub
-  // 0.30 -> 0.64 : All 3 Pricing Tier Cards unfurl outward from circuit tips
-  // 0.80 -> 0.98 : Cards & branches retract back cleanly into the Logo Core
   const retractCards = 1 - smoothstep(0.8, 0.94, progress);
   const retractBranches = 1 - smoothstep(0.84, 0.97, progress);
   const retractHub = 1 - smoothstep(0.88, 0.99, progress);
@@ -168,7 +223,6 @@ export function PricingSection({
   const centerCardT = smoothstep(0.28, 0.56, progress) * retractCards;
   const wingCardT = smoothstep(0.36, 0.64, progress) * retractCards;
 
-  const tiers = content.pricingSection.tiers;
   const activeMobileTier = tiers[mobileTierIdx] || tiers[0];
 
   return (
@@ -177,15 +231,71 @@ export function PricingSection({
       aria-labelledby="pricing-title"
       className="relative z-10 -mt-[100svh] h-[250svh] bg-transparent text-foreground"
     >
-      {/* Anchor target right at the fully bloomed stage */}
       <div
         id="pricing"
         aria-hidden="true"
         className="pointer-events-none absolute top-[76svh] h-px w-px scroll-mt-0"
       />
 
-      <div className="sticky top-0 flex h-svh min-h-[630px] flex-col justify-between overflow-hidden bg-transparent pt-16 pb-5 sm:pt-20 sm:pb-7">
-        {/* Top Editorial Row: Title + Subheading + Interactive Scope Switcher */}
+      <div
+        ref={stickyRef}
+        className="sticky top-0 flex h-svh min-h-[630px] flex-col justify-between overflow-hidden bg-transparent pt-16 pb-5 sm:pt-20 sm:pb-7"
+      >
+        {/* Desktop 1:1 Pixel SVG 3-Way Circuit connecting real Hub Bottom Ports -> Top Center Inlets of 3 Cards */}
+        {wireLayout.w > 0 && wireLayout.h > 0 && (
+          <svg
+            viewBox={`0 0 ${wireLayout.w} ${wireLayout.h}`}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 hidden h-full w-full overflow-visible md:block"
+          >
+            {wireLayout.wires.map((wire, idx) => {
+              if (!wire.d) return null;
+              const t = idx === 1 ? centerBranchT : wingBranchT;
+              return (
+                <g key={`pr-wire-${idx}`}>
+                  <path
+                    d={wire.d}
+                    fill="none"
+                    stroke="var(--accent)"
+                    strokeWidth="5.5"
+                    strokeLinecap="round"
+                    opacity={0.14 * t}
+                    pathLength={1}
+                    strokeDasharray="1"
+                    strokeDashoffset={1 - t}
+                  />
+                  <path
+                    d={wire.d}
+                    fill="none"
+                    stroke="var(--accent)"
+                    strokeWidth={idx === 1 ? '2.1' : '1.75'}
+                    strokeLinecap="round"
+                    opacity={0.88}
+                    pathLength={1}
+                    strokeDasharray="1"
+                    strokeDashoffset={1 - t}
+                  />
+                  <circle
+                    cx={wire.startX}
+                    cy={wire.startY}
+                    r="2.8"
+                    fill="var(--accent)"
+                    opacity={hubT * 0.95}
+                  />
+                  <circle
+                    cx={wire.endX}
+                    cy={wire.endY}
+                    r="3.8"
+                    fill="var(--accent)"
+                    opacity={t > 0.85 ? 1 : 0}
+                  />
+                </g>
+              );
+            })}
+          </svg>
+        )}
+
+        {/* Top Editorial Row */}
         <div
           className="relative z-20 mx-auto w-full max-w-[1180px] px-5 sm:px-8 lg:px-10"
           style={{
@@ -248,61 +358,24 @@ export function PricingSection({
               className="absolute left-1/2 top-1/2 rounded-[22px] border border-accent/65"
             />
           ))}
-          <div className="relative size-[68px] rounded-[18px] border border-accent/55 bg-transparent shadow-[0_0_38px_-6px_color-mix(in_srgb,var(--accent)_44%,transparent)] md:size-[78px]" />
+          <div
+            ref={hubBoxRef}
+            className="relative size-[68px] rounded-[18px] border border-accent/55 bg-transparent shadow-[0_0_38px_-6px_color-mix(in_srgb,var(--accent)_44%,transparent)] md:size-[78px]"
+          />
         </div>
 
-        {/* DESKTOP: 3-Way Emerald Circuit Tree + 3 Connected Pricing Cards */}
+        {/* DESKTOP: 3 Connected Pricing Cards */}
         <div className="relative z-20 mx-auto hidden w-full max-w-[1160px] px-6 md:block lg:px-10">
-          {/* SVG Circuit Tree connecting exact bottom of Logo Hub -> Top Ports of 3 Cards */}
-          <svg
-            viewBox="0 0 1120 74"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            className="pointer-events-none mx-auto -mb-px block h-[58px] w-full overflow-visible lg:h-[68px]"
-          >
-            {/* Center Spine -> Featured Middle Card */}
-            <path
-              d="M 560 0 L 560 74"
-              fill="none"
-              stroke="var(--accent)"
-              strokeWidth="2"
-              opacity={0.85}
-              pathLength={1}
-              strokeDasharray="1"
-              strokeDashoffset={1 - centerBranchT}
-            />
-            {/* Left Curved Branch -> Starter Card */}
-            <path
-              d="M 544 4 C 544 36, 180 18, 180 74"
-              fill="none"
-              stroke="var(--accent)"
-              strokeWidth="1.75"
-              opacity={0.8}
-              pathLength={1}
-              strokeDasharray="1"
-              strokeDashoffset={1 - wingBranchT}
-            />
-            {/* Right Curved Branch -> Custom / Enterprise Card */}
-            <path
-              d="M 576 4 C 576 36, 940 18, 940 74"
-              fill="none"
-              stroke="var(--accent)"
-              strokeWidth="1.75"
-              opacity={0.8}
-              pathLength={1}
-              strokeDasharray="1"
-              strokeDashoffset={1 - wingBranchT}
-            />
-
-            {/* Endpoint Glow Dots on Card Top Inlets */}
-            <circle cx="560" cy="72" r="3" fill="var(--accent)" opacity={centerBranchT > 0.85 ? 1 : 0} />
-            <circle cx="180" cy="72" r="3" fill="var(--accent)" opacity={wingBranchT > 0.85 ? 1 : 0} />
-            <circle cx="940" cy="72" r="3" fill="var(--accent)" opacity={wingBranchT > 0.85 ? 1 : 0} />
-          </svg>
-
           <div dir="ltr" className="grid grid-cols-3 items-stretch gap-5 lg:gap-6">
             {tiers.map((tier, idx) => (
-              <div key={tier.id} dir={content.dir} className="h-full">
+              <div
+                key={tier.id}
+                ref={(el) => {
+                  cardSlotRefs.current[idx] = el;
+                }}
+                dir={content.dir}
+                className="h-full"
+              >
                 <ConnectedPricingCard
                   tier={tier}
                   idx={idx}
@@ -326,13 +399,9 @@ export function PricingSection({
           </p>
         </div>
 
-        {/* MOBILE: Compact Vertical Circuit Feeder + 3-Tier Switcher Tabs + Active Tier Card */}
+        {/* MOBILE */}
         <div className="relative z-20 mx-auto w-full max-w-[400px] px-5 md:hidden">
-          <svg
-            viewBox="0 0 320 34"
-            aria-hidden="true"
-            className="mx-auto block h-7 w-full overflow-visible"
-          >
+          <svg viewBox="0 0 320 34" aria-hidden="true" className="mx-auto block h-7 w-full overflow-visible">
             <path
               d="M 160 0 L 160 34"
               fill="none"
