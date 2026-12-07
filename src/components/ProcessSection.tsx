@@ -75,7 +75,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
   // Render helper for the 3 stacked isometric glass cards matching the reference aesthetic
   const renderIsometricStack = (mobile: boolean) => {
     const spread = mobile ? layerSpreadMobile : layerSpreadDesktop;
-    const cardW = mobile ? 'w-[196px] h-[112px]' : 'w-[290px] h-[182px] lg:w-[336px] lg:h-[210px]';
+    const cardW = mobile ? 'w-[184px] h-[104px]' : 'w-[290px] h-[182px] lg:w-[336px] lg:h-[210px]';
 
     const layers = [
       {
@@ -109,7 +109,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
           transform: `scale(${stackScale.toFixed(3)})`,
         }}
         className={`relative flex items-center justify-center ${
-          mobile ? 'h-[156px] w-full' : 'h-[400px] w-full lg:h-[440px]'
+          mobile ? 'h-[144px] w-full' : 'h-[400px] w-full lg:h-[440px]'
         }`}
       >
         {layers.map((layer) => {
@@ -258,14 +258,14 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
           <div className="relative size-[86px] rounded-[19px] border border-accent/60 bg-transparent shadow-[0_0_40px_-6px_color-mix(in_srgb,var(--accent)_45%,transparent)]" />
         </div>
 
-        {/* Mobile Glowing Hub Core Frame cleanly unobstructed above the stack at (50vw, 50vh - 24vh) */}
+        {/* Mobile Glowing Hub Core Frame cleanly unobstructed above the stack at (50vw, 28%) */}
         <div
-          className="pointer-events-none absolute left-1/2 top-[calc(50%-24vh)] z-20 -translate-x-1/2 -translate-y-1/2 md:hidden"
+          className="pointer-events-none absolute left-1/2 top-[calc(50%-22vh)] z-20 -translate-x-1/2 -translate-y-1/2 md:hidden"
           style={{ opacity: hubFrameT }}
         >
           <span
             aria-hidden="true"
-            style={{ width: '80px', height: '80px', opacity: hubFrameT * 0.28 }}
+            style={{ width: '78px', height: '78px', opacity: hubFrameT * 0.28 }}
             className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[20px] border border-accent/65"
           />
           <div className="relative size-[62px] rounded-[16px] border border-accent/55 bg-transparent shadow-[0_0_32px_-6px_color-mix(in_srgb,var(--accent)_42%,transparent)]" />
@@ -419,18 +419,21 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
           </div>
         </div>
 
-        {/* Mobile Vertical Layout: Unobstructed Logo Hub at Top -> Emerald Feed -> Isometric Stack -> Compact Active Stepper */}
-        <div className="relative z-20 mx-auto flex h-full w-full max-w-[420px] flex-col justify-between px-5 pt-16 pb-5 md:hidden">
-          <div style={{ opacity: copyRevealT }}>
-            <h2 className="text-lg font-medium tracking-tight text-foreground">
+        {/* Mobile Vertical Layout: Clear Header -> 28% Hub Core -> Anchored Conduit -> Isometric Stack -> Compact Stepper */}
+        <div className="pointer-events-none absolute inset-0 z-20 md:hidden">
+          <div
+            className="mx-auto w-full max-w-[420px] px-5 pt-[82px]"
+            style={{ opacity: copyRevealT }}
+          >
+            <h2 className="text-[17px] font-medium leading-tight tracking-tight text-foreground">
               {content.processSection.heading}
             </h2>
           </div>
 
-          <div className="pt-20">
-            <svg viewBox="0 0 320 24" aria-hidden="true" className="mx-auto block h-5 w-full overflow-visible">
+          <div className="absolute inset-x-0 top-[calc(28%+31px)] bottom-3 mx-auto flex w-full max-w-[400px] flex-col items-center px-5">
+            <svg viewBox="0 0 320 24" aria-hidden="true" className="mx-auto block h-5 w-full shrink-0 overflow-visible">
               <path
-                d="M 160 0 L 160 24"
+                d="M 160 0 L 160 22"
                 fill="none"
                 stroke="var(--accent)"
                 strokeWidth="1.75"
@@ -444,7 +447,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
             {renderIsometricStack(true)}
 
             <div
-              className="mt-2 space-y-2"
+              className="mt-1.5 w-full space-y-2"
               style={{ opacity: copyRevealT, pointerEvents: copyRevealT > 0.35 ? 'auto' : 'none' }}
             >
               <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted/95 p-1">
@@ -465,7 +468,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
               </div>
 
               {steps[activeStep] && (
-                <div className="rounded-[16px] border border-accent/40 bg-card p-3.5 shadow-sm">
+                <div className="rounded-[16px] border border-accent/40 bg-card p-3 shadow-sm">
                   <div className="flex items-center gap-2">
                     <HugeiconsIcon
                       icon={PROCESS_ICONS[activeStep % PROCESS_ICONS.length]}
@@ -473,11 +476,11 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                       strokeWidth={2}
                       className="text-accent-ink shrink-0"
                     />
-                    <h3 className="text-xs font-semibold text-foreground">
+                    <h3 className="truncate text-xs font-semibold text-foreground">
                       {steps[activeStep].title}
                     </h3>
                   </div>
-                  <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
+                  <p className="mt-1 line-clamp-2 text-[11.5px] leading-snug text-muted-foreground">
                     {steps[activeStep].desc}
                   </p>
                 </div>

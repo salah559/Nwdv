@@ -165,7 +165,7 @@ const DEFAULT_ITEMS: CardNavItem[] = [
   }
 ];
 
-const NARROW = 560;
+const NARROW = 640;
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));

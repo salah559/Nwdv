@@ -1072,18 +1072,23 @@ export function StudioMonolithStage({
         screenMesh.getWorldDirection(_screenNormal);
 
         const aspect = camera.aspect || 1.6;
+        const portraitPull = aspect < 0.95 ? Math.min(1.88, 0.95 / Math.max(aspect, 0.45)) : 1;
         const dFull =
           aspect < 1.0
-            ? Math.min(2.55, 0.92 / (0.65 * Math.max(aspect, 0.45)))
+            ? Math.min(3.65, 1.38 / (0.3443 * Math.max(aspect, 0.45)))
             : Math.min(2.1, 1.3 / (0.32492 * aspect));
 
         const fullCamX = _screenPos.x + _screenNormal.x * dFull;
         const fullCamY = _screenPos.y + _screenNormal.y * dFull;
         const fullCamZ = _screenPos.z + _screenNormal.z * dFull;
 
-        const camZOpen = THREE.MathUtils.lerp(5.8, 4.9, openT);
-        const camYOpen = THREE.MathUtils.lerp(2.05, 1.38, openT);
-        const lookYOpen = THREE.MathUtils.lerp(-0.22, 0.42, openT);
+        const camZOpen = THREE.MathUtils.lerp(5.8 * portraitPull, 4.9 * portraitPull, openT);
+        const camYOpen = THREE.MathUtils.lerp(
+          2.05 * (1 + (portraitPull - 1) * 0.58),
+          1.38 * (1 + (portraitPull - 1) * 0.52),
+          openT,
+        );
+        const lookYOpen = THREE.MathUtils.lerp(-0.22, 0.36, openT);
 
         camera.position.set(
           THREE.MathUtils.lerp(0, fullCamX, zoomT),

@@ -57,10 +57,15 @@
   transition: background-color 150ms ease;
 }
 
-.card-nav__menu[data-icon-only] {
-  width: 44px;
+.card-nav__menu[data-icon-only],
+.card-nav[data-narrow] .card-nav__menu {
+  width: 40px;
   padding: 0;
   justify-content: center;
+}
+
+.card-nav[data-narrow] .card-nav__menu-label {
+  display: none;
 }
 
 .card-nav__menu:hover {
@@ -149,6 +154,10 @@
   padding: 4px 8px;
 }
 
+.card-nav[data-narrow] .card-nav__logo {
+  padding: 4px;
+}
+
 .card-nav__logo img {
   height: var(--cn-logo, 24px);
   width: auto;
@@ -231,6 +240,8 @@
 
 .card-nav[data-narrow] .card-nav__card {
   min-height: auto;
+  padding: 12px 14px;
+  gap: 10px;
 }
 
 .card-nav__card-head {

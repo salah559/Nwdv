@@ -60,16 +60,22 @@ export default function App() {
 
       // Exact C0-continuous Hub Pose waypoints (zero obstruction across all sections)
       const centerPose: LogoJourneyPose = { xVw: 0, yVh: 0, scaleFactor: 1, rotDeg: 0 };
+      const projectsCore: LogoJourneyPose = {
+        xVw: 0,
+        yVh: isDesktop ? 0 : -16,
+        scaleFactor: isDesktop ? 1 : 0.68,
+        rotDeg: 0,
+      };
       const procCore: LogoJourneyPose = {
         xVw: 0,
-        yVh: isDesktop ? 0 : -24,
-        scaleFactor: isDesktop ? 0.88 : 0.64,
+        yVh: isDesktop ? 0 : -22,
+        scaleFactor: isDesktop ? 0.88 : 0.62,
         rotDeg: 0,
       };
       const pricingCore: LogoJourneyPose = {
         xVw: 0,
         yVh: isDesktop ? -14 : -16,
-        scaleFactor: isDesktop ? 0.8 : 0.68,
+        scaleFactor: isDesktop ? 0.8 : 0.66,
         rotDeg: 0,
       };
       const faqCore: LogoJourneyPose = {
@@ -81,10 +87,11 @@ export default function App() {
       const contactCore: LogoJourneyPose = {
         xVw: 0,
         yVh: -17,
-        scaleFactor: isDesktop ? 0.78 : 0.66,
+        scaleFactor: isDesktop ? 0.78 : 0.64,
         rotDeg: 0,
       };
 
+      const pHub = hubProgressRef.current;
       const pProc = processProgressRef.current;
       const pPrice = pricingProgressRef.current;
       const pFaq = faqProgressRef.current;
@@ -104,8 +111,11 @@ export default function App() {
       } else if (pProc > 0) {
         const enterT = smoothstep(0.0, 0.16, pProc);
         const exitT = smoothstep(0.84, 1.0, pProc);
-        pose = mixPose(centerPose, procCore, enterT);
+        pose = mixPose(projectsCore, procCore, enterT);
         pose = mixPose(pose, pricingCore, exitT);
+      } else if (pHub > 0) {
+        const enterHubT = smoothstep(0.0, 0.24, pHub);
+        pose = mixPose(centerPose, projectsCore, enterHubT);
       }
 
       journeyPoseRef.current = pose;

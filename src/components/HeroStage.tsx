@@ -122,7 +122,7 @@ export function HeroStage({
         <div className="sticky top-0 h-svh min-h-[580px] overflow-hidden">
           {/* Initial Hero Headline positioned above the closed laptop */}
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-svh min-h-[580px] flex-col items-center justify-start px-5 pt-28 text-center will-change-[opacity,transform] sm:pt-32"
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-svh min-h-[580px] flex-col items-center justify-start px-5 pt-22 text-center will-change-[opacity,transform] sm:pt-32"
             style={{
               opacity: scrollState.copyOpacity,
               transform: `translate3d(0, ${(1 - scrollState.copyOpacity) * -28}px, 0)`,
@@ -131,17 +131,17 @@ export function HeroStage({
           >
             <h1
               id="hero-title"
-              className="max-w-[20ch] bg-linear-to-r from-stage-ink from-40% to-stage-tint bg-clip-text text-[clamp(2.2rem,4vw,4.35rem)] font-medium leading-[1.15] tracking-[-0.03em] text-balance text-transparent"
+              className="max-w-[20ch] bg-linear-to-r from-stage-ink from-40% to-stage-tint bg-clip-text text-[clamp(1.95rem,4vw,4.35rem)] font-medium leading-[1.15] tracking-[-0.03em] text-balance text-transparent"
             >
               {content.hero.title}
             </h1>
 
-            <p className="mt-4 max-w-[32rem] text-[15px] leading-relaxed text-pretty text-stage-ink/80 sm:text-base">
+            <p className="mt-3 max-w-[32rem] text-[14px] leading-relaxed text-pretty text-stage-ink/80 sm:mt-4 sm:text-base">
               {content.hero.subtitle}
             </p>
 
             <p
-              className="mt-auto mb-10 flex items-center gap-2 text-[13px] font-medium text-stage-ink/70"
+              className="mt-auto mb-8 flex items-center gap-2 text-[13px] font-medium text-stage-ink/70 sm:mb-10"
               style={{ opacity: scrollState.hintOpacity }}
             >
               <span>{content.hero.scrollPrefix}</span>
@@ -152,7 +152,7 @@ export function HeroStage({
 
           {/* Clean CTA revealed once the screen + Novaweb logo fill the viewport */}
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-12 z-10 flex justify-center transition-all duration-300"
+            className="pointer-events-none absolute inset-x-0 bottom-8 z-10 flex justify-center transition-all duration-300 sm:bottom-12"
             style={{
               opacity: scrollState.zoomActionOpacity,
               transform: `translate3d(0, ${(1 - scrollState.zoomActionOpacity) * 14}px, 0)`,

@@ -66,7 +66,7 @@ function ConnectedPricingCard({
     >
       <div
         className={`relative flex h-full flex-col justify-between overflow-hidden rounded-[22px] border bg-card transition-[transform,border-color,box-shadow] duration-300 ease-out will-change-transform ${
-          compact ? 'gap-4 p-4.5' : 'gap-4 p-5 lg:p-6'
+          compact ? 'gap-2.5 p-3.5' : 'gap-4 p-5 lg:p-6'
         } ${
           tier.featured
             ? 'border-accent/65 shadow-[0_0_40px_-10px_color-mix(in_srgb,var(--accent)_42%,transparent),0_22px_50px_-28px_rgb(0_0_0/0.35)]'
@@ -84,25 +84,34 @@ function ConnectedPricingCard({
 
         <div>
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-lg font-semibold tracking-[-0.02em] text-foreground">{tier.name}</h3>
+            <h3 className={`${compact ? 'text-base' : 'text-lg'} font-semibold tracking-[-0.02em] text-foreground`}>
+              {tier.name}
+            </h3>
             {tier.badge && (
               <span className="text-xs font-medium text-accent-ink">{popularLabel}</span>
             )}
           </div>
 
-          <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted-foreground lg:text-[13px]">
+          <p
+            className={`text-[12px] leading-snug text-muted-foreground ${
+              compact ? 'mt-1 line-clamp-2' : 'mt-1.5 lg:text-[13px]'
+            }`}
+          >
             {customScope ? tier.customQuoteNote : tier.description}
           </p>
 
-          <div className="mt-3.5 border-y border-border py-2.5">
+          <div className={`border-y border-border ${compact ? 'mt-2.5 py-2' : 'mt-3.5 py-2.5'}`}>
             <p className="text-xl font-semibold tracking-tight text-foreground tabular-nums lg:text-2xl">
               {tier.priceLabel}
             </p>
           </div>
 
-          <ul className="mt-3.5 space-y-2">
+          <ul className={compact ? 'mt-2.5 space-y-1.5' : 'mt-3.5 space-y-2'}>
             {tier.features.map((feat) => (
-              <li key={feat} className="flex items-start gap-2 text-[12.5px] text-foreground lg:text-[13px]">
+              <li
+                key={feat}
+                className={`flex items-start gap-2 text-foreground ${compact ? 'text-[12px] leading-snug' : 'text-[12.5px] lg:text-[13px]'}`}
+              >
                 <Check className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden="true" />
                 <span>{feat}</span>
               </li>
@@ -113,7 +122,9 @@ function ConnectedPricingCard({
         <button
           type="button"
           onClick={onSelect}
-          className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-full px-4 text-xs font-medium whitespace-nowrap transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm ${
+          className={`inline-flex w-full items-center justify-center gap-2 rounded-full px-4 text-xs font-medium whitespace-nowrap transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm ${
+            compact ? 'h-9' : 'h-10'
+          } ${
             tier.featured
               ? 'bg-accent text-accent-foreground hover:opacity-90'
               : 'bg-foreground text-background hover:opacity-90'
@@ -239,7 +250,7 @@ export function PricingSection({
 
       <div
         ref={stickyRef}
-        className="sticky top-0 flex h-svh min-h-[630px] flex-col justify-between overflow-hidden bg-transparent pt-16 pb-5 sm:pt-20 sm:pb-7"
+        className="sticky top-0 flex h-svh min-h-[630px] flex-col overflow-hidden bg-transparent pt-[82px] pb-4 md:justify-between md:pt-20 md:pb-7"
       >
         {/* Desktop 1:1 Pixel SVG 3-Way Circuit connecting real Hub Bottom Ports -> Top Center Inlets of 3 Cards */}
         {wireLayout.w > 0 && wireLayout.h > 0 && (
@@ -304,11 +315,11 @@ export function PricingSection({
             pointerEvents: headerT > 0.35 ? 'auto' : 'none',
           }}
         >
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-8">
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-8">
             <div>
               <h2
                 id="pricing-title"
-                className="text-[clamp(1.45rem,2.7vw,2.4rem)] font-medium leading-[1.12] tracking-[-0.03em] text-balance text-foreground"
+                className="text-[clamp(1.2rem,2.7vw,2.4rem)] font-medium leading-[1.12] tracking-[-0.03em] text-balance text-foreground"
               >
                 {content.pricingSection.heading}
               </h2>
@@ -399,11 +410,11 @@ export function PricingSection({
           </p>
         </div>
 
-        {/* MOBILE */}
-        <div className="relative z-20 mx-auto w-full max-w-[400px] px-5 md:hidden">
-          <svg viewBox="0 0 320 34" aria-hidden="true" className="mx-auto block h-7 w-full overflow-visible">
+        {/* MOBILE: Anchored directly to bottom port of the 34% Hub Box */}
+        <div className="pointer-events-none absolute inset-x-0 top-[calc(34%+34px)] bottom-3 z-20 mx-auto flex w-full max-w-[400px] flex-col px-4 md:hidden">
+          <svg viewBox="0 0 320 26" aria-hidden="true" className="mx-auto block h-6 w-full shrink-0 overflow-visible">
             <path
-              d="M 160 0 L 160 34"
+              d="M 160 0 L 160 24"
               fill="none"
               stroke="var(--accent)"
               strokeWidth="1.75"
@@ -411,11 +422,11 @@ export function PricingSection({
               strokeDasharray="1"
               strokeDashoffset={1 - centerBranchT}
             />
-            <circle cx="160" cy="32" r="2.8" fill="var(--accent)" opacity={centerBranchT > 0.85 ? 1 : 0} />
+            <circle cx="160" cy="24" r="2.6" fill="var(--accent)" opacity={centerBranchT > 0.85 ? 1 : 0} />
           </svg>
 
           <div
-            className="mb-2.5 grid grid-cols-3 gap-1 rounded-xl bg-muted/95 p-1"
+            className="mb-2 grid grid-cols-3 gap-1 rounded-xl bg-muted/95 p-1"
             style={{
               opacity: centerCardT,
               pointerEvents: centerCardT > 0.35 ? 'auto' : 'none',
@@ -438,18 +449,20 @@ export function PricingSection({
           </div>
 
           {activeMobileTier && (
-            <ConnectedPricingCard
-              tier={activeMobileTier}
-              idx={mobileTierIdx}
-              revealT={centerCardT}
-              customScope={customScope}
-              popularLabel={content.pricingSection.popularLabel}
-              compact
-              onSelect={() => {
-                onSelectTier(activeMobileTier.name);
-                document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-            />
+            <div className="min-h-0 flex-1">
+              <ConnectedPricingCard
+                tier={activeMobileTier}
+                idx={mobileTierIdx}
+                revealT={centerCardT}
+                customScope={customScope}
+                popularLabel={content.pricingSection.popularLabel}
+                compact
+                onSelect={() => {
+                  onSelectTier(activeMobileTier.name);
+                  document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+              />
+            </div>
           )}
         </div>
       </div>

@@ -63,7 +63,7 @@ function ProjectNodeCard({
       {/* Project Screenshot Thumbnail */}
       <div
         className={`relative w-full overflow-hidden rounded-[11px] border border-foreground/[0.06] bg-muted ${
-          compact ? 'h-16' : 'aspect-[16/10]'
+          compact ? 'h-14' : 'aspect-[16/10]'
         }`}
       >
         {imgError ? (
@@ -116,9 +116,8 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
 
   const projects = content.projectsSection.items;
   const pNilvia = projects[0];
-  const pBilal = projects[1];
-  const pProdeals = projects[2];
-  const pLakasbarts = projects[3];
+  const pAmbAdhesifs = projects[1];
+  const pLakasbarts = projects[2];
 
   useEffect(() => {
     const updateScroll = () => {
@@ -176,23 +175,23 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
 
       {/* Transparent sticky viewport overlay aligned pixel-for-pixel over the fixed WebGL Logo */}
       <div className="sticky top-0 h-svh min-h-[600px] overflow-hidden bg-transparent">
-        {/* Top Editorial Header floating independently so Center Hub remains locked at exact (50vw, 50vh) */}
+        {/* Top Editorial Header floating independently so Center Hub remains unobstructed */}
         <div
-          className="pointer-events-none absolute inset-x-0 top-16 z-30 mx-auto w-full max-w-[1200px] px-5 sm:top-20 sm:px-8 lg:px-10"
+          className="pointer-events-none absolute inset-x-0 top-[82px] z-30 mx-auto w-full max-w-[1200px] px-5 sm:top-20 sm:px-8 lg:px-10"
           style={{
             opacity: headerT,
             transform: `translate3d(0, ${((1 - headerT) * -14).toFixed(1)}px, 0)`,
             visibility: headerT < 0.02 ? 'hidden' : 'visible',
           }}
         >
-          <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between md:gap-10">
+          <div className="flex flex-col gap-1 md:flex-row md:items-end md:justify-between md:gap-10">
             <h2
               id="projects-title"
-              className="max-w-[18ch] text-[clamp(1.45rem,3vw,2.65rem)] font-medium leading-[1.12] tracking-[-0.03em] text-balance text-foreground"
+              className="max-w-[18ch] text-[clamp(1.28rem,3vw,2.65rem)] font-medium leading-[1.12] tracking-[-0.03em] text-balance text-foreground"
             >
               {content.projectsSection.heading}
             </h2>
-            <p className="max-w-[34ch] text-[12.5px] leading-relaxed text-pretty text-muted-foreground sm:text-[14px]">
+            <p className="line-clamp-1 max-w-[34ch] text-[12px] leading-relaxed text-pretty text-muted-foreground sm:line-clamp-none sm:text-[14px]">
               {content.projectsSection.subheading}
             </p>
           </div>
@@ -222,20 +221,11 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
                 </linearGradient>
               </defs>
 
-              {/* Center Horizontal Ambient Circuit Traces */}
+              {/* Center Horizontal Ambient Left Circuit Trace */}
               <path
-                d="M 546 250 L 210 250"
+                d="M 546 250 L 230 250"
                 fill="none"
                 stroke="url(#trace-fade-left)"
-                strokeWidth="1.5"
-                pathLength={1}
-                strokeDasharray="1"
-                strokeDashoffset={1 - traceCenterT}
-              />
-              <path
-                d="M 654 250 L 990 250"
-                fill="none"
-                stroke="url(#trace-fade-right)"
                 strokeWidth="1.5"
                 pathLength={1}
                 strokeDasharray="1"
@@ -244,7 +234,7 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
 
               {/* Top-Left Branch -> Nilvia */}
               <path
-                d="M 546 226 C 435 226, 395 108, 248 108"
+                d="M 546 226 C 445 226, 405 120, 302 120"
                 fill="none"
                 stroke="var(--accent)"
                 strokeWidth="5.5"
@@ -255,7 +245,7 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
                 strokeDashoffset={1 - branchTopT}
               />
               <path
-                d="M 546 226 C 435 226, 395 108, 248 108"
+                d="M 546 226 C 445 226, 405 120, 302 120"
                 fill="none"
                 stroke="var(--accent)"
                 strokeWidth="1.75"
@@ -266,9 +256,9 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
                 strokeDashoffset={1 - branchTopT}
               />
 
-              {/* Bottom-Left Branch -> Bilal Quincaillerie */}
+              {/* Bottom-Left Branch -> Lakasbarts */}
               <path
-                d="M 546 274 C 455 274, 428 392, 326 392"
+                d="M 546 274 C 445 274, 405 380, 302 380"
                 fill="none"
                 stroke="var(--accent)"
                 strokeWidth="5.5"
@@ -279,7 +269,7 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
                 strokeDashoffset={1 - branchBottomT}
               />
               <path
-                d="M 546 274 C 455 274, 428 392, 326 392"
+                d="M 546 274 C 445 274, 405 380, 302 380"
                 fill="none"
                 stroke="var(--accent)"
                 strokeWidth="1.75"
@@ -290,70 +280,47 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
                 strokeDashoffset={1 - branchBottomT}
               />
 
-              {/* Top-Right Branch -> Prodeals */}
+              {/* Center-Right Flagship Branch -> AMB Adhésifs (Gluesta) */}
               <path
-                d="M 654 226 C 765 226, 805 108, 952 108"
+                d="M 654 250 L 882 250"
                 fill="none"
                 stroke="var(--accent)"
-                strokeWidth="5.5"
+                strokeWidth="6"
                 strokeLinecap="round"
-                opacity={0.14 * branchTopT}
+                opacity={0.18 * branchTopT}
                 pathLength={1}
                 strokeDasharray="1"
                 strokeDashoffset={1 - branchTopT}
               />
               <path
-                d="M 654 226 C 765 226, 805 108, 952 108"
+                d="M 654 250 L 882 250"
                 fill="none"
                 stroke="var(--accent)"
-                strokeWidth="1.75"
+                strokeWidth="2"
                 strokeLinecap="round"
-                opacity={0.85}
+                opacity={0.92}
                 pathLength={1}
                 strokeDasharray="1"
                 strokeDashoffset={1 - branchTopT}
-              />
-
-              {/* Bottom-Right Branch -> Lakasbarts */}
-              <path
-                d="M 654 274 C 745 274, 772 392, 874 392"
-                fill="none"
-                stroke="var(--accent)"
-                strokeWidth="5.5"
-                strokeLinecap="round"
-                opacity={0.14 * branchBottomT}
-                pathLength={1}
-                strokeDasharray="1"
-                strokeDashoffset={1 - branchBottomT}
-              />
-              <path
-                d="M 654 274 C 745 274, 772 392, 874 392"
-                fill="none"
-                stroke="var(--accent)"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                opacity={0.85}
-                pathLength={1}
-                strokeDasharray="1"
-                strokeDashoffset={1 - branchBottomT}
               />
 
               {/* Hub Side Connector Ports */}
-              {[226, 250, 274].map((py) => (
-                <g key={`ports-${py}`} opacity={portT}>
-                  <circle cx="546" cy={py} r="4.5" fill="var(--accent)" opacity="0.26" />
-                  <circle cx="546" cy={py} r="2.4" fill="var(--accent)" />
-                  <circle cx="654" cy={py} r="4.5" fill="var(--accent)" opacity="0.26" />
-                  <circle cx="654" cy={py} r="2.4" fill="var(--accent)" />
+              {[
+                { x: 546, y: 226 },
+                { x: 546, y: 274 },
+                { x: 654, y: 250 },
+              ].map((port, idx) => (
+                <g key={`port-${idx}`} opacity={portT}>
+                  <circle cx={port.x} cy={port.y} r="4.5" fill="var(--accent)" opacity="0.26" />
+                  <circle cx={port.x} cy={port.y} r="2.4" fill="var(--accent)" />
                 </g>
               ))}
 
               {/* Branch Endpoint Glow Dots */}
               {[
-                { cx: 248, cy: 108, vis: branchTopT > 0.86 ? 1 : 0 },
-                { cx: 326, cy: 392, vis: branchBottomT > 0.86 ? 1 : 0 },
-                { cx: 952, cy: 108, vis: branchTopT > 0.86 ? 1 : 0 },
-                { cx: 874, cy: 392, vis: branchBottomT > 0.86 ? 1 : 0 },
+                { cx: 302, cy: 120, vis: branchTopT > 0.86 ? 1 : 0 },
+                { cx: 302, cy: 380, vis: branchBottomT > 0.86 ? 1 : 0 },
+                { cx: 882, cy: 250, vis: branchTopT > 0.86 ? 1 : 0 },
               ].map((tip, i) => (
                 <g key={`tip-${i}`} style={{ opacity: tip.vis, transition: 'opacity 220ms ease' }}>
                   <circle cx={tip.cx} cy={tip.cy} r="5.5" fill="var(--accent)" opacity="0.28" />
@@ -397,11 +364,11 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
               </div>
             </div>
 
-            {/* 4 Connected Interactive Project Nodes */}
+            {/* 3 Connected Interactive Project Nodes */}
             {pNilvia && (
               <div
                 dir={content.dir}
-                className="absolute left-[14%] top-[21.6%] z-20 -translate-x-1/2 -translate-y-1/2"
+                className="absolute left-[16%] top-[24%] z-20 -translate-x-1/2 -translate-y-1/2"
               >
                 <ProjectNodeCard
                   project={pNilvia}
@@ -411,38 +378,10 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
               </div>
             )}
 
-            {pBilal && (
-              <div
-                dir={content.dir}
-                className="absolute left-[21%] top-[78.4%] z-20 -translate-x-1/2 -translate-y-1/2"
-              >
-                <ProjectNodeCard
-                  project={pBilal}
-                  revealT={bottomNodesT}
-                  highlighted
-                  visitLabel={content.projectsSection.visitLabel}
-                />
-              </div>
-            )}
-
-            {pProdeals && (
-              <div
-                dir={content.dir}
-                className="absolute left-[86%] top-[21.6%] z-20 -translate-x-1/2 -translate-y-1/2"
-              >
-                <ProjectNodeCard
-                  project={pProdeals}
-                  revealT={topNodesT}
-                  highlighted
-                  visitLabel={content.projectsSection.visitLabel}
-                />
-              </div>
-            )}
-
             {pLakasbarts && (
               <div
                 dir={content.dir}
-                className="absolute left-[79%] top-[78.4%] z-20 -translate-x-1/2 -translate-y-1/2"
+                className="absolute left-[16%] top-[76%] z-20 -translate-x-1/2 -translate-y-1/2"
               >
                 <ProjectNodeCard
                   project={pLakasbarts}
@@ -451,41 +390,55 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
                 />
               </div>
             )}
+
+            {pAmbAdhesifs && (
+              <div
+                dir={content.dir}
+                className="absolute left-[83%] top-[50%] z-20 -translate-x-1/2 -translate-y-1/2"
+              >
+                <ProjectNodeCard
+                  project={pAmbAdhesifs}
+                  revealT={topNodesT}
+                  highlighted
+                  visitLabel={content.projectsSection.visitLabel}
+                />
+              </div>
+            )}
           </div>
         </div>
 
-        {/* MOBILE (< md): Hub Frame Locked at Exact Center (50vw, 50vh) -> Forked SVG -> 2x2 Project Nodes */}
+        {/* MOBILE (< md): Hub Frame Locked at (50vw, 34%) -> Forked SVG -> 2x2 Project Nodes */}
         <div className="pointer-events-none absolute inset-0 md:hidden">
-          {/* Mobile Center Hub Frame around real WebGL Laptop Logo at exact 50% center */}
-          <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
-            {[1, 2, 3].map((ringIdx) => (
+          {/* Mobile Center Hub Frame around real WebGL Laptop Logo at 34% */}
+          <div className="absolute left-1/2 top-[calc(50%-16vh)] z-10 -translate-x-1/2 -translate-y-1/2">
+            {[1, 2].map((ringIdx) => (
               <span
                 key={`m-ring-${ringIdx}`}
                 aria-hidden="true"
                 style={{
-                  width: `${82 + ringIdx * 18}px`,
-                  height: `${82 + ringIdx * 18}px`,
-                  opacity: hubShellT * (0.34 - ringIdx * 0.08),
+                  width: `${72 + ringIdx * 16}px`,
+                  height: `${72 + ringIdx * 16}px`,
+                  opacity: hubShellT * (0.34 - ringIdx * 0.1),
                 }}
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[20px] border border-accent/65"
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[19px] border border-accent/65"
               />
             ))}
             <div
               style={{ opacity: hubShellT, transform: `scale(${0.92 + 0.08 * hubShellT})` }}
-              className="relative size-20 rounded-[18px] border border-accent/50 bg-transparent shadow-[0_0_32px_-6px_color-mix(in_srgb,var(--accent)_40%,transparent)]"
+              className="relative size-[72px] rounded-[17px] border border-accent/55 bg-transparent shadow-[0_0_32px_-6px_color-mix(in_srgb,var(--accent)_40%,transparent)]"
             />
           </div>
 
-          {/* Fork SVG + Compact 2x2 Project Cards extending cleanly below Center Hub */}
-          <div className="absolute inset-x-0 top-[calc(50%+40px)] flex flex-col items-center px-4">
+          {/* Fork SVG + Balanced 2+1 Project Cards anchored directly to Hub bottom port */}
+          <div className="absolute inset-x-0 top-[calc(34%+36px)] bottom-3 flex flex-col items-center px-4">
             <svg
-              viewBox="0 0 340 42"
+              viewBox="0 0 340 34"
               aria-hidden="true"
-              className="h-8 w-full max-w-[340px] overflow-visible"
+              className="h-7 w-full max-w-[340px] shrink-0 overflow-visible"
             >
-              <circle cx="170" cy="2" r="3" fill="var(--accent)" opacity={portT} />
+              <circle cx="170" cy="2" r="2.8" fill="var(--accent)" opacity={portT} />
               <path
-                d="M 170 2 C 170 22, 86 16, 86 40"
+                d="M 170 2 C 170 18, 86 14, 86 32"
                 fill="none"
                 stroke="var(--accent)"
                 strokeWidth="1.75"
@@ -494,7 +447,16 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
                 strokeDashoffset={1 - branchTopT}
               />
               <path
-                d="M 170 2 C 170 22, 254 16, 254 40"
+                d="M 170 2 L 170 32"
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="1.75"
+                pathLength={1}
+                strokeDasharray="1"
+                strokeDashoffset={1 - branchBottomT}
+              />
+              <path
+                d="M 170 2 C 170 18, 254 14, 254 32"
                 fill="none"
                 stroke="var(--accent)"
                 strokeWidth="1.75"
@@ -502,21 +464,39 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
                 strokeDasharray="1"
                 strokeDashoffset={1 - branchTopT}
               />
-              <circle cx="86" cy="40" r="2.8" fill="var(--accent)" opacity={branchTopT > 0.85 ? 1 : 0} />
-              <circle cx="254" cy="40" r="2.8" fill="var(--accent)" opacity={branchTopT > 0.85 ? 1 : 0} />
+              <circle cx="86" cy="32" r="2.6" fill="var(--accent)" opacity={branchTopT > 0.85 ? 1 : 0} />
+              <circle cx="170" cy="32" r="2.6" fill="var(--accent)" opacity={branchBottomT > 0.85 ? 1 : 0} />
+              <circle cx="254" cy="32" r="2.6" fill="var(--accent)" opacity={branchTopT > 0.85 ? 1 : 0} />
             </svg>
 
-            <div className="grid w-full max-w-[370px] grid-cols-2 gap-2.5">
-              {projects.map((proj, idx) => (
+            <div className="grid w-full max-w-[370px] grid-cols-2 gap-2">
+              {pNilvia && (
                 <ProjectNodeCard
-                  key={proj.id}
-                  project={proj}
-                  revealT={idx < 2 ? topNodesT : bottomNodesT}
-                  highlighted={idx === 1 || idx === 2}
+                  project={pNilvia}
+                  revealT={topNodesT}
                   visitLabel={content.projectsSection.visitLabel}
                   compact
                 />
-              ))}
+              )}
+              {pLakasbarts && (
+                <ProjectNodeCard
+                  project={pLakasbarts}
+                  revealT={topNodesT}
+                  visitLabel={content.projectsSection.visitLabel}
+                  compact
+                />
+              )}
+              {pAmbAdhesifs && (
+                <div className="col-span-2">
+                  <ProjectNodeCard
+                    project={pAmbAdhesifs}
+                    revealT={bottomNodesT}
+                    highlighted
+                    visitLabel={content.projectsSection.visitLabel}
+                    compact
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>

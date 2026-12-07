@@ -59,7 +59,7 @@ export function ClosingStageAndFooter({
       >
         <div className="sticky top-0 h-svh min-h-[560px] overflow-hidden">
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-svh min-h-[560px] flex-col items-center justify-start px-5 pt-24 text-center transition-transform duration-300 sm:pt-28"
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-svh min-h-[560px] flex-col items-center justify-start px-5 pt-20 text-center transition-transform duration-300 sm:pt-28"
             style={{
               opacity: copyOpacity,
               visibility: copyOpacity < 0.02 ? 'hidden' : 'visible',
@@ -68,16 +68,16 @@ export function ClosingStageAndFooter({
           >
             <h2
               id="closing-cta-title"
-              className="max-w-[18ch] text-[clamp(2.15rem,4.2vw,4.5rem)] font-normal leading-[1.08] tracking-[-0.035em] text-balance text-foreground"
+              className="max-w-[18ch] text-[clamp(1.9rem,4.2vw,4.5rem)] font-normal leading-[1.08] tracking-[-0.035em] text-balance text-foreground"
             >
               {content.closingStage.heading}
             </h2>
-            <p className="mt-4 max-w-[30rem] text-[15px] leading-relaxed text-pretty text-muted-foreground sm:text-base">
+            <p className="mt-3 max-w-[30rem] text-[14px] leading-relaxed text-pretty text-muted-foreground sm:mt-4 sm:text-base">
               {content.closingStage.subtitle}
             </p>
 
             <div
-              className={`mt-7 flex flex-col gap-3 sm:flex-row ${
+              className={`mt-5 flex flex-wrap justify-center gap-2.5 sm:mt-7 sm:gap-3 ${
                 copyOpacity > 0.25 ? 'pointer-events-auto' : 'pointer-events-none'
               }`}
             >
@@ -85,14 +85,14 @@ export function ClosingStageAndFooter({
                 href={NOVAWEB_CONTACT.whatsappBase}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-foreground px-6 text-[15px] font-medium text-background whitespace-nowrap transition-opacity hover:opacity-90"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background whitespace-nowrap transition-opacity hover:opacity-90 sm:h-12 sm:px-6 sm:text-[15px]"
               >
                 <MessageCircle className="size-4" aria-hidden="true" />
                 <span>{content.closingStage.whatsappCta}</span>
               </a>
               <a
                 href="#contact"
-                className="inline-flex h-12 items-center justify-center rounded-full border border-border bg-card/95 px-6 text-[15px] font-medium text-foreground whitespace-nowrap transition-colors hover:bg-muted"
+                className="inline-flex h-11 items-center justify-center rounded-full border border-border bg-card/95 px-5 text-sm font-medium text-foreground whitespace-nowrap transition-colors hover:bg-muted sm:h-12 sm:px-6 sm:text-[15px]"
               >
                 {content.closingStage.briefCta}
               </a>
@@ -177,12 +177,15 @@ export function ClosingStageAndFooter({
                 </ul>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground">{content.footer.colContact}</p>
-                <ul className="mt-4 flex flex-col gap-3 text-[14px] text-muted-foreground">
+                <ul className="mt-4 flex flex-col gap-3 text-[13px] text-muted-foreground sm:text-[14px]">
                   <li>{NOVAWEB_CONTACT.location}</li>
-                  <li dir="ltr">
-                    <a href={`mailto:${NOVAWEB_CONTACT.email}`} className="hover:text-foreground transition-colors">
+                  <li dir="ltr" className="min-w-0">
+                    <a
+                      href={`mailto:${NOVAWEB_CONTACT.email}`}
+                      className="break-all hover:text-foreground transition-colors sm:break-normal"
+                    >
                       {NOVAWEB_CONTACT.email}
                     </a>
                   </li>

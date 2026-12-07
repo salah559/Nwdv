@@ -522,18 +522,21 @@ export function FaqAndContactSection({
             </div>
           </div>
 
-          {/* Mobile Layout */}
-          <div className="relative z-20 mx-auto flex h-full w-full max-w-[420px] flex-col justify-between px-5 pt-16 pb-6 md:hidden">
-            <div style={{ opacity: faqLeftT }}>
-              <h2 className="text-xl font-medium tracking-tight text-foreground">
+          {/* Mobile Layout: Clear Header -> 32% Hub -> Anchored Conduit -> Questions & Answer */}
+          <div className="pointer-events-none absolute inset-0 z-20 md:hidden">
+            <div
+              className="mx-auto w-full max-w-[420px] px-5 pt-[82px]"
+              style={{ opacity: faqLeftT }}
+            >
+              <h2 className="text-[19px] font-medium leading-tight tracking-tight text-foreground">
                 {content.faqSection.heading}
               </h2>
             </div>
 
-            <div>
-              <svg viewBox="0 0 320 28" aria-hidden="true" className="mx-auto block h-6 w-full overflow-visible">
+            <div className="absolute inset-x-0 top-[calc(32%+33px)] bottom-3 mx-auto flex w-full max-w-[400px] flex-col px-4">
+              <svg viewBox="0 0 320 26" aria-hidden="true" className="mx-auto block h-6 w-full shrink-0 overflow-visible">
                 <path
-                  d="M 160 0 L 160 28"
+                  d="M 160 0 L 160 24"
                   fill="none"
                   stroke="var(--accent)"
                   strokeWidth="1.75"
@@ -541,11 +544,11 @@ export function FaqAndContactSection({
                   strokeDasharray="1"
                   strokeDashoffset={1 - faqWireT}
                 />
-                <circle cx="160" cy="26" r="2.8" fill="var(--accent)" opacity={faqWireT > 0.85 ? 1 : 0} />
+                <circle cx="160" cy="24" r="2.6" fill="var(--accent)" opacity={faqWireT > 0.85 ? 1 : 0} />
               </svg>
 
               <div
-                className="mb-2.5 flex gap-1.5 overflow-x-auto pb-1"
+                className="mb-2 flex gap-1.5 overflow-x-auto pb-1"
                 style={{ opacity: faqLeftT, pointerEvents: faqLeftT > 0.35 ? 'auto' : 'none' }}
               >
                 {faqs.map((item, idx) => (
@@ -566,13 +569,20 @@ export function FaqAndContactSection({
 
               <div
                 style={{ opacity: faqRightT, pointerEvents: faqRightT > 0.35 ? 'auto' : 'none' }}
-                className="rounded-[18px] border border-accent/45 bg-card p-4 shadow-lg"
+                className="overflow-y-auto rounded-[18px] border border-accent/45 bg-card p-4 shadow-lg"
               >
-                <p className="text-xs font-medium text-accent-ink">
-                  0{activeFaqIndex + 1} / 0{faqs.length}
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">{content.faqSection.panelTitle}</span>
+                  <span className="font-mono font-medium tabular-nums text-accent-ink">
+                    0{activeFaqIndex + 1} / 0{faqs.length}
+                  </span>
+                </div>
+                <h3 className="mt-2 text-sm font-semibold leading-snug text-foreground">
+                  {currentFaq.question}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  {currentFaq.answer}
                 </p>
-                <h3 className="mt-1.5 text-sm font-semibold text-foreground">{currentFaq.question}</h3>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{currentFaq.answer}</p>
               </div>
             </div>
           </div>
@@ -593,7 +603,7 @@ export function FaqAndContactSection({
 
         <div
           ref={contactStickyRef}
-          className="sticky top-0 flex h-svh min-h-[630px] flex-col justify-between overflow-hidden bg-transparent pt-16 pb-5 sm:pt-20 sm:pb-7"
+          className="sticky top-0 flex h-svh min-h-[630px] flex-col overflow-hidden bg-transparent pt-[82px] pb-4 md:justify-between md:pt-20 md:pb-7"
         >
           {/* Desktop 1:1 Pixel SVG 2-Way Emerald Circuit linking exact Hub Bottom Ports -> Top Center Inlets of Both Cards */}
           {contactWires.w > 0 && contactWires.h > 0 && (
@@ -658,7 +668,7 @@ export function FaqAndContactSection({
           >
             <h2
               id="contact-title"
-              className="text-[clamp(1.45rem,2.7vw,2.4rem)] font-medium leading-[1.12] tracking-[-0.03em] text-balance text-foreground"
+              className="text-[clamp(1.2rem,2.7vw,2.4rem)] font-medium leading-[1.12] tracking-[-0.03em] text-balance text-foreground"
             >
               {content.contactSection.heading}
             </h2>
@@ -874,11 +884,11 @@ export function FaqAndContactSection({
             </div>
           </div>
 
-          {/* Mobile Contact Layout */}
-          <div className="relative z-20 mx-auto w-full max-w-[400px] px-5 md:hidden">
-            <svg viewBox="0 0 320 30" aria-hidden="true" className="mx-auto block h-6 w-full overflow-visible">
+          {/* Mobile Contact Layout: Anchored directly to bottom port of the 33% Hub Box */}
+          <div className="pointer-events-none absolute inset-x-0 top-[calc(33%+33px)] bottom-3 z-20 mx-auto flex w-full max-w-[400px] flex-col px-4 md:hidden">
+            <svg viewBox="0 0 320 26" aria-hidden="true" className="mx-auto block h-6 w-full shrink-0 overflow-visible">
               <path
-                d="M 160 0 L 160 30"
+                d="M 160 0 L 160 24"
                 fill="none"
                 stroke="var(--accent)"
                 strokeWidth="1.75"
@@ -886,17 +896,17 @@ export function FaqAndContactSection({
                 strokeDasharray="1"
                 strokeDashoffset={1 - contWireT}
               />
-              <circle cx="160" cy="28" r="2.8" fill="var(--accent)" opacity={contWireT > 0.85 ? 1 : 0} />
+              <circle cx="160" cy="24" r="2.6" fill="var(--accent)" opacity={contWireT > 0.85 ? 1 : 0} />
             </svg>
 
             <div
-              className="mb-2.5 grid grid-cols-2 gap-1 rounded-xl bg-muted/95 p-1"
+              className="mb-2 grid grid-cols-2 gap-1 rounded-xl bg-muted/95 p-1"
               style={{ opacity: contCardT, pointerEvents: contCardT > 0.35 ? 'auto' : 'none' }}
             >
               <button
                 type="button"
                 onClick={() => setMobileContactTab('form')}
-                className={`h-8 rounded-lg px-2 text-xs font-medium transition-colors ${
+                className={`h-8 truncate whitespace-nowrap rounded-lg px-2 text-xs font-medium transition-colors ${
                   mobileContactTab === 'form'
                     ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
@@ -907,7 +917,7 @@ export function FaqAndContactSection({
               <button
                 type="button"
                 onClick={() => setMobileContactTab('studio')}
-                className={`h-8 rounded-lg px-2 text-xs font-medium transition-colors ${
+                className={`h-8 truncate whitespace-nowrap rounded-lg px-2 text-xs font-medium transition-colors ${
                   mobileContactTab === 'studio'
                     ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
@@ -919,7 +929,7 @@ export function FaqAndContactSection({
 
             <div
               style={{ opacity: contCardT, pointerEvents: contCardT > 0.35 ? 'auto' : 'none' }}
-              className="rounded-[18px] border border-accent/40 bg-card p-4 shadow-lg"
+              className="overflow-y-auto rounded-[18px] border border-accent/40 bg-card p-3.5 shadow-lg"
             >
               {mobileContactTab === 'studio' ? (
                 <div className="space-y-3 text-xs">
@@ -940,39 +950,95 @@ export function FaqAndContactSection({
                     </a>
                   </div>
                   <a
-                    href={NOVAWEB_CONTACT.whatsappBase}
+                    href={`${NOVAWEB_CONTACT.whatsappBase}?text=${encodeURIComponent(
+                      `مرحباً Novaweb، أرغب في الاستفسار حول: ${selectedPackage || 'تطوير موقع إلكتروني'}`,
+                    )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-accent px-4 text-xs font-medium text-accent-foreground"
+                    className="mt-1 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-accent px-4 text-xs font-medium text-accent-foreground whitespace-nowrap"
                   >
                     <MessageCircle className="size-4" aria-hidden="true" />
                     <span>{content.contactSection.whatsappCta}</span>
                   </a>
                 </div>
+              ) : submitted ? (
+                <div className="flex flex-col items-start py-2">
+                  <CheckCircle2 className="size-6 text-accent" aria-hidden="true" />
+                  <h3 className="mt-2.5 text-base font-medium text-foreground">
+                    {content.contactSection.successTitle}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    {content.contactSection.successBody}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <a
+                      href={`${NOVAWEB_CONTACT.whatsappBase}?text=${encodeURIComponent(
+                        `Name: ${name}\nPackage: ${selectedPackage}\nContact: ${contactInfo}\nDetails: ${message}`,
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-9 items-center gap-2 rounded-full bg-foreground px-4 text-xs font-medium text-background whitespace-nowrap"
+                    >
+                      <span>{content.contactSection.whatsappCta}</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSubmitted(false);
+                        setMessage('');
+                      }}
+                      className="inline-flex h-9 items-center rounded-full border border-border bg-card px-4 text-xs font-medium text-foreground hover:bg-muted whitespace-nowrap"
+                    >
+                      {content.contactSection.sendAnother}
+                    </button>
+                  </div>
+                </div>
               ) : (
-                <form onSubmit={handleSubmit} noValidate className="space-y-2.5">
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={content.contactSection.namePlaceholder}
-                    className="h-9 w-full rounded-lg border border-border bg-card px-3 text-xs text-foreground"
-                  />
-                  <input
-                    type="text"
-                    value={contactInfo}
-                    onChange={(e) => setContactInfo(e.target.value)}
-                    placeholder={content.contactSection.emailPlaceholder}
-                    className="h-9 w-full rounded-lg border border-border bg-card px-3 text-xs text-foreground"
-                  />
+                <form onSubmit={handleSubmit} noValidate className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder={content.contactSection.namePlaceholder}
+                      aria-label={content.contactSection.namePlaceholder}
+                      className="h-9 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={contactInfo}
+                      onChange={(e) => setContactInfo(e.target.value)}
+                      placeholder={content.contactSection.emailPlaceholder}
+                      aria-label={content.contactSection.emailPlaceholder}
+                      className="h-9 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                  <select
+                    value={selectedPackage}
+                    onChange={(e) => onChangeSelectedPackage(e.target.value)}
+                    aria-label={content.contactSection.packageLabel}
+                    className="h-9 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground focus:border-accent focus:outline-none"
+                  >
+                    {content.pricingSection.tiers.map((t) => (
+                      <option key={t.id} value={t.name}>
+                        {t.name} ({t.timeline})
+                      </option>
+                    ))}
+                    <option value="Novaweb Profile">Novaweb Profile (username.novawebdv.com)</option>
+                  </select>
                   <textarea
                     rows={2}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder={content.contactSection.messagePlaceholder}
-                    className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground"
+                    aria-label={content.contactSection.messagePlaceholder}
+                    className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
                   />
-                  {error && <p className="text-[11px] font-medium text-red-500">{error}</p>}
+                  {error && (
+                    <p role="alert" className="text-[11px] font-medium text-red-600 dark:text-red-400">
+                      {error}
+                    </p>
+                  )}
                   <button
                     type="submit"
                     className="inline-flex h-9 w-full items-center justify-center rounded-full bg-foreground px-4 text-xs font-medium text-background"
