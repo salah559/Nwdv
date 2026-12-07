@@ -39,6 +39,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
     rightWires: ProcessWire[];
   }>({ w: 0, h: 0, leftWires: [], rightWires: [] });
   const [progress, setProgress] = useState(0);
+  const [manualStep, setManualStep] = useState<number | null>(null);
 
   useEffect(() => {
     const updateScroll = () => {
@@ -50,6 +51,9 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
       const raw = clamp01(-rect.top / totalScrollable);
       processProgressRef.current = raw;
       setProgress((prev) => (Math.abs(prev - raw) < 0.002 ? prev : raw));
+      if (raw < 0.04 || raw > 0.96) {
+        setManualStep((prev) => (prev === null ? prev : null));
+      }
     };
 
     updateScroll();
@@ -148,20 +152,31 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
   const copyRevealT = smoothstep(0.14, 0.3, progress) * exitCopy;
   const expandT = smoothstep(0.28, 0.8, progress) * (1 - smoothstep(0.85, 0.96, progress));
 
-  // Active pillar synced cleanly across the open timeline
-  const activeStep = progress < 0.44 ? 0 : progress < 0.72 ? 1 : 2;
+  // Active pillar synced cleanly across the open timeline (or tapped manually on mobile)
+  const scrollActiveStep = progress < 0.44 ? 0 : progress < 0.72 ? 1 : 2;
+  const activeStep = manualStep !== null ? manualStep : scrollActiveStep;
 
   const stackScale = 0.72 + 0.28 * materializeT;
   const layerSpreadDesktop = 12 + 88 * expandT;
   const layerSpreadMobile = 6 + 28 * expandT;
 
+  const getShortStepLabel = (title: string) =>
+    title
+      .split('(')[0]
+      .trim()
+      .replace(/^Web\s+/i, '')
+      .trim();
+
   const scrollToStep = (idx: number) => {
-    const el = sectionRef.current;
-    if (!el) return;
-    const totalScrollable = Math.max(el.offsetHeight - window.innerHeight, 1);
-    const targetP = idx === 0 ? 0.32 : idx === 1 ? 0.58 : 0.78;
-    const docTop = el.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: docTop + totalScrollable * targetP, behavior: 'smooth' });
+    setManualStep(idx);
+    if (window.innerWidth >= 768) {
+      const el = sectionRef.current;
+      if (!el) return;
+      const totalScrollable = Math.max(el.offsetHeight - window.innerHeight, 1);
+      const targetP = idx === 0 ? 0.32 : idx === 1 ? 0.56 : 0.76;
+      const docTop = el.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: docTop + totalScrollable * targetP, behavior: 'smooth' });
+    }
   };
 
   // Render helper for the 3 stacked isometric glass cards matching the reference aesthetic
@@ -570,7 +585,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
             <div className="relative size-[56px] rounded-[15px] border border-accent/55 bg-transparent shadow-[0_0_28px_-6px_color-mix(in_srgb,var(--accent)_44%,transparent)]" />
           </div>
 
-          <div className="absolute inset-x-0 top-[calc(19%+28px)] bottom-12 mx-auto flex w-full max-w-[410px] flex-col items-center px-4">
+          <div className="absolute inset-x-0 top-[calc(19%+28px)] bottom-5 mx-auto flex w-full max-w-[420px] flex-col items-center px-10">
             <svg viewBox="0 0 120 22" aria-hidden="true" className="h-[18px] w-24 shrink-0 overflow-visible">
               <path
                 d="M 60 0 L 60 20"
@@ -593,7 +608,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
 
             {/* Mobile Step Switcher Pills */}
             <div
-              className="mt-2.5 grid w-full grid-cols-3 gap-1 rounded-xl bg-muted/95 p-1"
+              className="mt-2.5 grid w-full shrink-0 grid-cols-3 gap-1 rounded-xl bg-muted/95 p-1"
               style={{ opacity: copyRevealT, pointerEvents: copyRevealT > 0.35 ? 'auto' : 'none' }}
             >
               {steps.map((s, idx) => (
@@ -601,20 +616,20 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                   key={s.num}
                   type="button"
                   onClick={() => scrollToStep(idx)}
-                  className={`h-8 truncate rounded-lg px-2 font-mono text-xs font-medium transition-colors ${
+                  className={`h-8 truncate rounded-lg px-1.5 text-[11px] font-medium transition-colors ${
                     activeStep === idx
                       ? 'bg-card text-foreground shadow-sm'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  0{idx + 1} · {s.title.split('(')[0].trim().split(' ')[0]}
+                  {getShortStepLabel(s.title)}
                 </button>
               ))}
             </div>
 
-            {/* Mobile Stacked Layer Cascade: 3 full-width portrait cards fanning smoothly */}
+            {/* Mobile Clean Interactive Service Stack (zero transform overlap, instant selection) */}
             <div
-              className="mt-3 flex min-h-0 w-full flex-1 flex-col justify-center gap-2"
+              className="mt-2.5 flex min-h-0 w-full flex-1 flex-col justify-center gap-2 overflow-y-auto py-0.5"
               style={{
                 opacity: materializeT,
                 pointerEvents: copyRevealT > 0.35 ? 'auto' : 'none',
@@ -623,25 +638,22 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
               {steps.map((step, idx) => {
                 const isActive = activeStep === idx;
                 const StepIcon = PROCESS_ICONS[idx % PROCESS_ICONS.length];
-                const offset = (idx - activeStep) * (6 + expandT * 4);
                 return (
                   <button
                     key={step.num}
                     type="button"
                     onClick={() => scrollToStep(idx)}
-                    style={{
-                      transform: `translate3d(0, ${offset.toFixed(1)}px, 0) scale(${isActive ? 1 : 0.96})`,
-                    }}
-                    className={`relative w-full overflow-hidden rounded-[18px] border p-3 text-start transition-all duration-300 ${
+                    aria-expanded={isActive}
+                    className={`relative w-full shrink-0 overflow-hidden rounded-[18px] border text-start transition-all duration-300 ${
                       isActive
-                        ? 'border-accent/65 bg-card shadow-[0_0_28px_-8px_color-mix(in_srgb,var(--accent)_42%,transparent),0_12px_28px_-18px_rgb(0_0_0/0.35)]'
-                        : 'border-foreground/[0.08] bg-card/70 opacity-60 hover:opacity-90'
+                        ? 'border-accent/65 bg-card p-3.5 shadow-[0_0_28px_-8px_color-mix(in_srgb,var(--accent)_42%,transparent),0_12px_28px_-18px_rgb(0_0_0/0.35)]'
+                        : 'border-foreground/[0.08] bg-card/85 px-3 py-2.5 opacity-80 hover:opacity-100'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2.5">
                       <div className="flex min-w-0 items-center gap-2.5">
                         <span
-                          className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold tabular-nums ${
+                          className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold tabular-nums ${
                             isActive
                               ? 'bg-accent text-accent-foreground'
                               : 'border border-foreground/15 bg-muted text-muted-foreground'
@@ -649,26 +661,67 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                         >
                           {idx + 1}
                         </span>
-                        <h3 className="truncate text-[13.5px] font-semibold tracking-tight text-foreground">
+                        <h3 className="truncate text-[13px] font-semibold tracking-tight text-foreground">
                           {step.title}
                         </h3>
                       </div>
 
                       <span
-                        className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg border ${
+                        className={`inline-flex size-6 shrink-0 items-center justify-center rounded-lg border ${
                           isActive
                             ? 'border-accent/45 bg-accent-soft text-accent-ink'
                             : 'border-border bg-muted text-muted-foreground'
                         }`}
                       >
-                        <HugeiconsIcon icon={StepIcon} size={14} strokeWidth={2} />
+                        <HugeiconsIcon icon={StepIcon} size={13} strokeWidth={2} />
                       </span>
                     </div>
 
                     {isActive && (
-                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                        {step.desc}
-                      </p>
+                      <div className="mt-2.5 space-y-2">
+                        {/* Subtle visual layer preview motif */}
+                        {idx === 0 && (
+                          <div dir="ltr" className="flex items-center gap-2 rounded-xl border border-foreground/[0.07] bg-muted/55 px-2.5 py-2">
+                            <span className="h-1.5 w-10 rounded-full bg-accent" />
+                            <span className="h-1.5 flex-1 rounded-full bg-foreground/12" />
+                            <NovawebLogo className="size-3.5 opacity-80" />
+                          </div>
+                        )}
+                        {idx === 1 && (
+                          <div dir="ltr" className="flex items-center justify-between rounded-xl border border-foreground/[0.07] bg-muted/55 px-3 py-2">
+                            {Array.from({ length: 8 }).map((_, dotIdx) => {
+                              const lit = dotIdx === 1 || dotIdx === 3 || dotIdx === 6;
+                              return (
+                                <span
+                                  key={dotIdx}
+                                  className={`rounded-full ${
+                                    lit
+                                      ? 'size-2 bg-accent shadow-[0_0_8px_var(--accent)]'
+                                      : 'size-1 bg-foreground/20'
+                                  }`}
+                                />
+                              );
+                            })}
+                          </div>
+                        )}
+                        {idx === 2 && (
+                          <div dir="ltr" className="grid grid-cols-4 gap-1.5 rounded-xl border border-foreground/[0.07] bg-muted/55 p-2">
+                            {Array.from({ length: 4 }).map((_, cellIdx) => (
+                              <span
+                                key={cellIdx}
+                                className={`h-2.5 rounded ${
+                                  cellIdx === 2
+                                    ? 'border border-accent/60 bg-accent/35'
+                                    : 'bg-foreground/10'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        )}
+                        <p className="text-xs leading-relaxed text-muted-foreground">
+                          {step.desc}
+                        </p>
+                      </div>
                     )}
                   </button>
                 );

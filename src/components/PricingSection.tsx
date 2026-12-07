@@ -429,7 +429,7 @@ export function PricingSection({
             <div className="relative size-[56px] rounded-[15px] border border-accent/55 bg-transparent shadow-[0_0_28px_-6px_color-mix(in_srgb,var(--accent)_44%,transparent)]" />
           </div>
 
-          <div className="absolute inset-x-0 top-[calc(19%+28px)] bottom-12 mx-auto flex w-full max-w-[410px] flex-col items-center px-4">
+          <div className="absolute inset-x-0 top-[calc(19%+28px)] bottom-5 mx-auto flex w-full max-w-[420px] flex-col items-center px-10">
             <svg viewBox="0 0 120 22" aria-hidden="true" className="h-[18px] w-24 shrink-0 overflow-visible">
               <path
                 d="M 60 0 L 60 20"
