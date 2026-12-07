@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons';
 import CardNav, { type CardNavItem } from './CardNav';
@@ -21,6 +22,14 @@ export function Navbar({
   onToggleDark,
   inFullscreenScreen = false,
 }: NavbarProps) {
+  const [showLogoMark, setShowLogoMark] = useState(false);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setShowLogoMark((prev) => !prev);
+    }, 2600);
+    return () => window.clearInterval(id);
+  }, []);
   const items: CardNavItem[] = [
     {
       label: content.nav.projects,
@@ -55,9 +64,25 @@ export function Navbar({
     >
       <CardNav
         logo={
-          <span className="inline-flex items-center gap-2">
-            <NovawebLogo className="size-6 shrink-0" />
-            <span>{content.brand}</span>
+          <span className="relative inline-grid place-items-center h-7 min-w-[96px] overflow-hidden">
+            <span
+              className={`col-start-1 row-start-1 inline-flex items-center justify-center transition-all duration-700 ease-out ${
+                showLogoMark
+                  ? 'opacity-0 scale-75 blur-[4px]'
+                  : 'opacity-100 scale-100 blur-0'
+              }`}
+            >
+              {content.brand}
+            </span>
+            <span
+              className={`col-start-1 row-start-1 inline-flex items-center justify-center transition-all duration-700 ease-out ${
+                showLogoMark
+                  ? 'opacity-100 scale-100 blur-0'
+                  : 'opacity-0 scale-75 blur-[4px]'
+              }`}
+            >
+              <NovawebLogo className="size-7 shrink-0" />
+            </span>
           </span>
         }
         logoAlt={content.brand}
