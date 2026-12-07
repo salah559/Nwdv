@@ -154,7 +154,7 @@ export function ProjectWindows({ content, lang, onSelectProjectForBrief }: Proje
                   }
                 >
                   <ScrollReveal delay={(idx % 2) * 100}>
-                    <div className="group/card relative flex flex-col overflow-hidden rounded-[24px] border border-foreground/[0.08] bg-card/95 shadow-[0_24px_60px_-36px_rgb(0_0_0/0.18)] dark:shadow-[0_36px_80px_-40px_rgb(0_0_0/0.55)] transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-accent/45">
+                    <ProjectCardShell>
                       <span
                         aria-hidden="true"
                         className="absolute inset-x-10 top-0 h-px bg-linear-to-r from-transparent via-accent/65 to-transparent opacity-60 transition-opacity duration-300 group-hover/card:opacity-100"
@@ -163,9 +163,9 @@ export function ProjectWindows({ content, lang, onSelectProjectForBrief }: Proje
                       {/* Browser Window Header */}
                       <div className="flex h-11 shrink-0 items-center justify-between border-b border-foreground/[0.06] px-4">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="size-2 shrink-0 rounded-full bg-foreground/15" />
-                          <span className="size-2 shrink-0 rounded-full bg-foreground/15" />
-                          <span className="size-2 shrink-0 rounded-full bg-foreground/15" />
+                          <span className="size-2.5 shrink-0 rounded-full bg-rose-400/75 transition-transform duration-300 group-hover/card:scale-110" />
+                          <span className="size-2.5 shrink-0 rounded-full bg-amber-400/75 transition-transform duration-300 delay-75 group-hover/card:scale-110" />
+                          <span className="size-2.5 shrink-0 rounded-full bg-emerald-400/75 transition-transform duration-300 delay-150 group-hover/card:scale-110" />
                           <span dir="ltr" className="ms-3 text-[12px] font-mono text-muted-foreground truncate">
                             {project.domainLabel}
                           </span>
@@ -203,9 +203,9 @@ export function ProjectWindows({ content, lang, onSelectProjectForBrief }: Proje
                             />
                             <span
                               aria-hidden="true"
-                              className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-end bg-gradient-to-t from-black/55 via-black/10 to-transparent p-4 opacity-0 transition-opacity duration-200 group-hover/card:opacity-100"
+                              className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-end bg-gradient-to-t from-black/65 via-black/15 to-transparent p-4 opacity-0 transition-opacity duration-300 group-hover/card:opacity-100"
                             >
-                              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-white">
+                              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md translate-y-1 transition-transform duration-300 group-hover/card:translate-y-0">
                                 <span>{content.projectsSection.visitLabel}</span>
                                 <ExternalLink className="size-3.5" />
                               </span>
@@ -249,7 +249,7 @@ export function ProjectWindows({ content, lang, onSelectProjectForBrief }: Proje
                           {content.projectsSection.detailsLabel}
                         </button>
                       </div>
-                    </div>
+                    </ProjectCardShell>
                   </ScrollReveal>
                 </li>
               );
