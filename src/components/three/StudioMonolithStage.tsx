@@ -4,13 +4,24 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import type { AccentTheme, Lang } from '../../data/novawebData';
 
+export interface LogoJourneyPose {
+  xVw: number;
+  yVh: number;
+  scaleFactor: number;
+  rotDeg: number;
+}
+
 interface StudioMonolithStageProps {
   variant?: 'hero' | 'closing';
   progressRef: React.RefObject<number>;
+  hubProgressRef?: React.RefObject<number>;
+  journeyPoseRef?: React.RefObject<LogoJourneyPose>;
   closingProgressRef?: React.RefObject<number>;
   isDark: boolean;
   accent: AccentTheme;
   lang?: Lang;
+  isStageActive?: boolean;
+  isClosingActive?: boolean;
   onMetricsUpdate?: (metrics: { lidWidthPx: number; lidCenterY: number; wordOpacity: number }) => void;
 }
 
@@ -189,6 +200,12 @@ function paintLogoMorphScreenCanvas(
   isDark: boolean,
   _lang: Lang,
   morphT: number,
+  hubShrinkT: number,
+  logoScaleTarget: number,
+  shiftCanvasX: number,
+  shiftCanvasY: number,
+  rotRad: number,
+  hideDomainTagT: number,
 ) {
   const ctx = canvas.getContext('2d')!;
   const W = canvas.width;
@@ -201,14 +218,17 @@ function paintLogoMorphScreenCanvas(
   ctx.fillStyle = isDark ? '#070a09' : '#ffffff';
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle ambient glow centered behind logo lockup
-  const glowRadius = (170 + morphT * 430) * resScale;
-  const radial = ctx.createRadialGradient(cx, cy - 10 * resScale, 10 * resScale, cx, cy - 10 * resScale, glowRadius);
+  const logoCx = cx + shiftCanvasX;
+  const logoCy = cy + shiftCanvasY;
+
+  // Subtle ambient emerald glow tracking seamlessly with the Logo wherever it travels
+  const glowRadius = THREE.MathUtils.lerp(170 + morphT * 430, 175, hubShrinkT) * resScale;
+  const radial = ctx.createRadialGradient(logoCx, logoCy, 10 * resScale, logoCx, logoCy, glowRadius);
   if (isDark) {
-    radial.addColorStop(0, `${accentHex}${morphT > 0.45 ? '38' : '16'}`);
+    radial.addColorStop(0, `${accentHex}${hubShrinkT > 0.2 ? '2a' : morphT > 0.45 ? '36' : '16'}`);
     radial.addColorStop(1, 'rgba(7,10,9,0)');
   } else {
-    radial.addColorStop(0, `${accentHex}${morphT > 0.45 ? '22' : '10'}`);
+    radial.addColorStop(0, `${accentHex}${hubShrinkT > 0.2 ? '1c' : morphT > 0.45 ? '22' : '10'}`);
     radial.addColorStop(1, 'rgba(255,255,255,0)');
   }
   ctx.fillStyle = radial;
@@ -225,10 +245,6 @@ function paintLogoMorphScreenCanvas(
     ctx.stroke();
   }
 
-  // Timeline breakdown:
-  // 0.00 -> 0.16: "NOVAWEB" displayed cleanly with N and W already in the logo's folded style
-  // 0.14 -> 0.44: "O", "V", "A", "E", "B" fade away, leaving stylized N and W
-  // 0.42 -> 0.88: Stylized N & W glide together, scale up, and stick seamlessly into the 5-facet Logo
   const othersAlpha = Math.max(0, 1 - Math.max(0, (morphT - 0.14) / 0.28));
   const mergeT = Math.min(1, Math.max(0, (morphT - 0.42) / 0.44));
   const easeMerge = mergeT * mergeT * (3 - 2 * mergeT);
@@ -241,7 +257,7 @@ function paintLogoMorphScreenCanvas(
   const hMetrics = ctx.measureText('H');
   const capHeight = hMetrics.actualBoundingBoxAscent > 20 * resScale ? hMetrics.actualBoundingBoxAscent : 84 * resScale;
   const scaleWord = capHeight / 17.0;
-  const scaleLogo = 13.0 * resScale;
+  const scaleLogo = 12.6 * resScale;
 
   const letterGap = 16 * resScale;
   const widths = letters.map((ch) => {
@@ -259,7 +275,6 @@ function paintLogoMorphScreenCanvas(
   });
 
   const wordCenterY = cy - 10 * resScale;
-  const logoCenterY = cy - 26 * resScale;
   const baselineY = wordCenterY + capHeight / 2;
   const primaryInk = isDark ? '#ffffff' : '#0b0c0c';
 
@@ -276,17 +291,25 @@ function paintLogoMorphScreenCanvas(
     ctx.restore();
   }
 
-  // 2. Glide & scale stylized N (left) and stylized W (right) until they interlock cleanly at center
-  const curScale = THREE.MathUtils.lerp(scaleWord, scaleLogo, easeMerge);
-  const curY = THREE.MathUtils.lerp(wordCenterY, logoCenterY, easeMerge);
+  // 2. Glide & scale stylized N and W -> Logo shrinks & glides continuously across sections
+  const mergedScale = THREE.MathUtils.lerp(scaleWord, scaleLogo, easeMerge);
+  const curScale = THREE.MathUtils.lerp(mergedScale, logoScaleTarget, hubShrinkT);
+  const curY = THREE.MathUtils.lerp(wordCenterY, logoCy, easeMerge);
 
   const nStartX = letterPositions[0].x;
   const wStartX = letterPositions[4].x;
-  const nTargetX = cx + (11.0 - 16) * curScale;
-  const wTargetX = cx + (17.6 - 16) * curScale;
+  const nTargetX = logoCx + (11.0 - 16) * curScale;
+  const wTargetX = logoCx + (17.6 - 16) * curScale;
 
   const nCenterX = THREE.MathUtils.lerp(nStartX, nTargetX, easeMerge);
   const wCenterX = THREE.MathUtils.lerp(wStartX, wTargetX, easeMerge);
+
+  ctx.save();
+  if (Math.abs(rotRad) > 0.0005 && easeMerge > 0.95) {
+    ctx.translate(logoCx, logoCy);
+    ctx.rotate(rotRad);
+    ctx.translate(-logoCx, -logoCy);
+  }
 
   // Draw accent down-bridges first (so white upward pillars layer cleanly on top)
   ctx.fillStyle = accentHex;
@@ -389,18 +412,21 @@ function paintLogoMorphScreenCanvas(
     curScale,
   );
 
-  // Subtle Novaweb domain tag appears beneath completed logo
-  const tagAlpha = Math.min(1, Math.max(0, (morphT - 0.72) / 0.24));
-  if (tagAlpha > 0.05) {
+  // Subtle Novaweb domain tag appears beneath completed logo then fades out cleanly as Hub forms
+  const tagIn = Math.min(1, Math.max(0, (morphT - 0.7) / 0.16));
+  const tagOut = 1 - THREE.MathUtils.smoothstep(hideDomainTagT, 0.02, 0.18);
+  const tagAlpha = tagIn * tagOut;
+  if (tagAlpha > 0.04) {
     ctx.save();
     ctx.globalAlpha = tagAlpha * 0.85;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = isDark ? 'rgba(255,255,255,0.75)' : 'rgba(11,12,12,0.62)';
     ctx.font = `500 ${Math.round(22 * resScale)}px monospace`;
-    ctx.fillText('novawebdv.com', cx, cy + (190 + (1 - tagAlpha) * 16) * resScale);
+    ctx.fillText('novawebdv.com', logoCx, logoCy + (195 + (1 - tagIn) * 16) * resScale);
     ctx.restore();
   }
+  ctx.restore();
 }
 
 function createRadialShadowTexture(): THREE.CanvasTexture {
@@ -422,10 +448,14 @@ function createRadialShadowTexture(): THREE.CanvasTexture {
 export function StudioMonolithStage({
   variant = 'hero',
   progressRef,
+  hubProgressRef,
+  journeyPoseRef,
   closingProgressRef,
   isDark,
   accent,
   lang = 'ar',
+  isStageActive = true,
+  isClosingActive = false,
   onMetricsUpdate,
 }: StudioMonolithStageProps) {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -435,10 +465,24 @@ export function StudioMonolithStage({
     isDark,
     accent,
     lang,
+    isStageActive,
+    isClosingActive,
+    hubProgressRef,
+    journeyPoseRef,
     closingProgressRef,
     onMetricsUpdate,
   });
-  stateRef.current = { isDark, accent, lang, closingProgressRef, onMetricsUpdate };
+  stateRef.current = {
+    isDark,
+    accent,
+    lang,
+    isStageActive,
+    isClosingActive,
+    hubProgressRef,
+    journeyPoseRef,
+    closingProgressRef,
+    onMetricsUpdate,
+  };
 
   useEffect(() => {
     const container = mountRef.current;
@@ -569,18 +613,82 @@ export function StudioMonolithStage({
     screenTexture.colorSpace = THREE.SRGBColorSpace;
     screenTexture.anisotropy = maxAniso;
 
+    const computeScreenMetrics = () => {
+      const cw = container.clientWidth || window.innerWidth;
+      const ch = container.clientHeight || window.innerHeight;
+      const aspect = cw / Math.max(ch, 1);
+      const dFull =
+        aspect < 1.0
+          ? Math.min(2.55, 0.92 / (0.65 * Math.max(aspect, 0.45)))
+          : Math.min(2.1, 1.3 / (0.32492 * aspect));
+      const worldHeightVisible = 2 * dFull * Math.tan(THREE.MathUtils.degToRad(18));
+      const cssPxPerWorldUnit = ch / Math.max(worldHeightVisible, 0.1);
+      const canvasPxPerWorldUnit = screenCanvas.height / 1.9;
+      const baseHubWidthPx = cw < 768 ? 44 : 58;
+      const pxToCanvasRatio = canvasPxPerWorldUnit / Math.max(cssPxPerWorldUnit, 0.01);
+      const baseHubCanvasScale = (baseHubWidthPx * pxToCanvasRatio) / 26.4;
+      const vwToCanvas = (cw / 100) * pxToCanvasRatio;
+      const vhToCanvas = (ch / 100) * pxToCanvasRatio;
+      return { baseHubCanvasScale, vwToCanvas, vhToCanvas };
+    };
+
     let currentMorphT = variant === 'hero' ? 0 : 1;
+    let currentShrinkT = 0;
+    let currentScaleMult = 1;
+    let currentShiftX = 0;
+    let currentShiftY = 0;
+    let currentRotRad = 0;
+    let currentHideTagT = 0;
+
     let lastPaintedMorph = -1;
-    const repaintScreen = (morphVal: number) => {
+    let lastPaintedShrink = -1;
+    let lastPaintedScale = -1;
+    let lastPaintedX = -9999;
+    let lastPaintedY = -9999;
+    let lastPaintedRot = -9999;
+    let lastMetrics = computeScreenMetrics();
+
+    const repaintScreen = (
+      morphVal: number,
+      shrinkVal: number,
+      scaleMult: number,
+      xVw: number,
+      yVh: number,
+      rotDeg: number,
+      hideTagVal: number,
+    ) => {
       const dark = stateRef.current.isDark;
       const palette = ACCENT_HEX[stateRef.current.accent];
       const accentStr = '#' + (dark ? palette.night : palette.day).toString(16).padStart(6, '0');
-      paintLogoMorphScreenCanvas(screenCanvas, accentStr, dark, stateRef.current.lang, morphVal);
+      lastMetrics = computeScreenMetrics();
+      const targetCanvasScale = lastMetrics.baseHubCanvasScale * scaleMult;
+      const shiftCanvasX = xVw * lastMetrics.vwToCanvas;
+      const shiftCanvasY = yVh * lastMetrics.vhToCanvas;
+      const rotRad = (rotDeg * Math.PI) / 180;
+
+      paintLogoMorphScreenCanvas(
+        screenCanvas,
+        accentStr,
+        dark,
+        stateRef.current.lang,
+        morphVal,
+        shrinkVal,
+        targetCanvasScale,
+        shiftCanvasX,
+        shiftCanvasY,
+        rotRad,
+        hideTagVal,
+      );
       screenTexture.needsUpdate = true;
       lastPaintedMorph = morphVal;
+      lastPaintedShrink = shrinkVal;
+      lastPaintedScale = scaleMult;
+      lastPaintedX = xVw;
+      lastPaintedY = yVh;
+      lastPaintedRot = rotDeg;
     };
 
-    repaintScreen(currentMorphT);
+    repaintScreen(currentMorphT, currentShrinkT, currentScaleMult, 0, 0, 0, 0);
 
     const aluminumMat = new THREE.MeshPhysicalMaterial({
       color: stateRef.current.isDark ? 0x2d3230 : 0xd7dad7,
@@ -769,6 +877,15 @@ export function StudioMonolithStage({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      repaintScreen(
+        currentMorphT,
+        currentShrinkT,
+        currentScaleMult,
+        currentShiftX,
+        currentShiftY,
+        currentRotRad,
+        currentHideTagT,
+      );
     };
     const ro = new ResizeObserver(handleResize);
     ro.observe(container);
@@ -777,7 +894,12 @@ export function StudioMonolithStage({
     let lastAccent = stateRef.current.accent;
     let lastLang = stateRef.current.lang;
     let smoothProgress = progressRef.current ?? 0;
+    let smoothHub = hubProgressRef?.current ?? 0;
     let smoothClose = closingProgressRef?.current ?? 0;
+    let smoothXVw = 0;
+    let smoothYVh = 0;
+    let smoothScaleMult = 1;
+    let smoothRotDeg = 0;
     let frameId = 0;
     let disposed = false;
     const clock = new THREE.Clock();
@@ -803,7 +925,15 @@ export function StudioMonolithStage({
       accentGlowMat.emissiveIntensity = dark ? 1.7 : 0.75;
       rimLight.color.copy(_targetAccent);
       contactShadowMat.opacity = dark ? 0.62 : 0.28;
-      repaintScreen(currentMorphT);
+      repaintScreen(
+        currentMorphT,
+        currentShrinkT,
+        currentScaleMult,
+        currentShiftX,
+        currentShiftY,
+        currentRotRad,
+        currentHideTagT,
+      );
     }
 
     function afterDraw(cb: () => void) {
@@ -836,14 +966,44 @@ export function StudioMonolithStage({
         isDark: curDark,
         accent: curAccent,
         lang: curLang,
+        isStageActive: stageActive,
+        isClosingActive: closingActive,
+        hubProgressRef: curHubRef,
+        journeyPoseRef: curJourneyRef,
         closingProgressRef: curClosingRef,
         onMetricsUpdate: reportMetrics,
       } = stateRef.current;
 
+      if (!stageActive) {
+        smoothProgress = THREE.MathUtils.clamp(progressRef.current ?? 0, 0, 1);
+        smoothHub = THREE.MathUtils.clamp(curHubRef?.current ?? 0, 0, 1);
+        smoothClose = THREE.MathUtils.clamp(curClosingRef?.current ?? 0, 0, 1);
+        if (isSoftwareGl) {
+          frameId = window.setTimeout(tick, 120);
+        } else {
+          frameId = requestAnimationFrame(tick);
+        }
+        return;
+      }
+
       const rawProg = THREE.MathUtils.clamp(progressRef.current ?? 0, 0, 1);
+      const rawHub = THREE.MathUtils.clamp(curHubRef?.current ?? 0, 0, 1);
       const rawClose = THREE.MathUtils.clamp(curClosingRef?.current ?? 0, 0, 1);
+      const pose = curJourneyRef?.current;
+
       smoothProgress = THREE.MathUtils.damp(smoothProgress, rawProg, 7.5, delta);
+      smoothHub = THREE.MathUtils.damp(smoothHub, rawHub, 14, delta);
       smoothClose = THREE.MathUtils.damp(smoothClose, rawClose, 7.5, delta);
+
+      const targetXVw = closingActive ? 0 : pose?.xVw ?? 0;
+      const targetYVh = closingActive ? 0 : pose?.yVh ?? 0;
+      const targetScale = closingActive ? 1 : pose?.scaleFactor ?? 1;
+      const targetRot = closingActive ? 0 : pose?.rotDeg ?? 0;
+
+      smoothXVw = THREE.MathUtils.damp(smoothXVw, targetXVw, 12, delta);
+      smoothYVh = THREE.MathUtils.damp(smoothYVh, targetYVh, 12, delta);
+      smoothScaleMult = THREE.MathUtils.damp(smoothScaleMult, targetScale, 12, delta);
+      smoothRotDeg = THREE.MathUtils.damp(smoothRotDeg, targetRot, 12, delta);
 
       const heroOpenT = THREE.MathUtils.smoothstep(smoothProgress, 0.02, 0.48);
       const heroZoomT = THREE.MathUtils.smoothstep(smoothProgress, 0.48, 0.96);
@@ -866,10 +1026,40 @@ export function StudioMonolithStage({
 
         lidPivot.rotation.x = THREE.MathUtils.lerp(Math.PI / 2 - 0.01, -0.15, openT);
 
-        // Text-to-Logo morph stays locked at Logo once hero zoom completes and through closing zoom-out
+        // Smoothly drive the single WebGL Logo: Hero morph -> Hub shrink -> Continuous journey -> Closing return
         currentMorphT = THREE.MathUtils.smoothstep(smoothProgress, 0.28, 0.88);
-        if (Math.abs(currentMorphT - lastPaintedMorph) > 0.005) {
-          repaintScreen(currentMorphT);
+        const hubShrink = THREE.MathUtils.smoothstep(smoothHub, 0.0, 0.28);
+        const closeExpand = 1 - THREE.MathUtils.smoothstep(smoothClose, 0.0, 0.16);
+        const pastHeroHub =
+          smoothHub > 0.01 ||
+          Math.abs(smoothXVw) > 0.1 ||
+          Math.abs(smoothYVh) > 0.1 ||
+          Math.abs(smoothScaleMult - 1) > 0.01;
+        currentShrinkT = pastHeroHub ? Math.max(hubShrink, Math.min(1, smoothHub * 4)) * closeExpand : 0;
+
+        currentScaleMult = THREE.MathUtils.lerp(1, smoothScaleMult, currentShrinkT);
+        currentShiftX = smoothXVw;
+        currentShiftY = smoothYVh;
+        currentRotRad = smoothRotDeg;
+        currentHideTagT = Math.max(hubShrink, currentShrinkT);
+
+        if (
+          Math.abs(currentMorphT - lastPaintedMorph) > 0.004 ||
+          Math.abs(currentShrinkT - lastPaintedShrink) > 0.003 ||
+          Math.abs(currentScaleMult - lastPaintedScale) > 0.005 ||
+          Math.abs(currentShiftX - lastPaintedX) > 0.05 ||
+          Math.abs(currentShiftY - lastPaintedY) > 0.05 ||
+          Math.abs(currentRotRad - lastPaintedRot) > 0.1
+        ) {
+          repaintScreen(
+            currentMorphT,
+            currentShrinkT,
+            currentScaleMult,
+            currentShiftX,
+            currentShiftY,
+            currentRotRad,
+            currentHideTagT,
+          );
         }
 
         const parallaxWeight = 1 - zoomT;

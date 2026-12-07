@@ -55,7 +55,7 @@ export function ClosingStageAndFooter({
         id="get-started"
         ref={stageRef}
         aria-labelledby="closing-cta-title"
-        className="relative h-[200svh] bg-transparent text-foreground"
+        className="relative -mt-[100svh] h-[200svh] bg-transparent text-foreground"
       >
         <div className="sticky top-0 h-svh min-h-[560px] overflow-hidden">
           <div
@@ -102,7 +102,7 @@ export function ClosingStageAndFooter({
       </section>
 
       {/* Quiet Architectural Footer with Language & Theme Controls */}
-      <footer className="overflow-hidden border-t border-border bg-white/95 pt-20 pb-14 dark:bg-[#070a09]/95 sm:pt-24 sm:pb-16">
+      <footer className="relative z-20 overflow-hidden border-t border-border bg-white pt-20 pb-14 dark:bg-[#070a09] sm:pt-24 sm:pb-16">
         <div className="mx-auto w-full max-w-[1200px] px-5 sm:px-8 lg:px-10">
           <ScrollReveal>
             <div className="grid gap-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">

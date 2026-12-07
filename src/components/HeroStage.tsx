@@ -1,14 +1,18 @@
 import { ArrowDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { AccentTheme, Lang, StudioContent } from '../data/novawebData';
-import { StudioMonolithStage } from './three/StudioMonolithStage';
+import { type LogoJourneyPose, StudioMonolithStage } from './three/StudioMonolithStage';
 
 interface HeroStageProps {
   content: StudioContent;
   lang: Lang;
   isDark: boolean;
   accent: AccentTheme;
+  hubProgressRef?: React.RefObject<number>;
+  journeyPoseRef?: React.RefObject<LogoJourneyPose>;
   closingProgressRef?: React.RefObject<number>;
+  isStageActive?: boolean;
+  isClosingActive?: boolean;
   onFullscreenScreenChange?: (active: boolean) => void;
 }
 
@@ -17,7 +21,11 @@ export function HeroStage({
   lang,
   isDark,
   accent,
+  hubProgressRef,
+  journeyPoseRef,
   closingProgressRef,
+  isStageActive = true,
+  isClosingActive = false,
   onFullscreenScreenChange,
 }: HeroStageProps) {
   const stageRef = useRef<HTMLElement>(null);
@@ -52,7 +60,9 @@ export function HeroStage({
 
       const copyOpacity = Math.max(0, 1 - raw * 4.5);
       const hintOpacity = Math.max(0, 1 - raw * 6.0);
-      const zoomActionOpacity = Math.min(1, Math.max(0, (raw - 0.8) * 5.0));
+      const hubRaw = hubProgressRef?.current ?? 0;
+      const hubFade = Math.max(0, 1 - hubRaw * 16);
+      const zoomActionOpacity = Math.min(1, Math.max(0, (raw - 0.8) * 5.0)) * hubFade;
 
       setScrollState((prev) => {
         if (
@@ -81,24 +91,33 @@ export function HeroStage({
 
   return (
     <>
-      {/* Fixed full-viewport 3D stage that locks into screen + Novaweb logo behind the rest of the site */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-stage-base">
+      {/* Fixed full-viewport 3D stage active only during Hero (#top) and Closing (#get-started) — never as a sitewide background */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 z-0 overflow-hidden bg-stage-base transition-opacity duration-200 ${
+          isStageActive ? 'opacity-100 visible' : 'opacity-0 invisible'
+        }`}
+      >
         <StudioMonolithStage
           variant="hero"
           progressRef={progressRef}
+          hubProgressRef={hubProgressRef}
+          journeyPoseRef={journeyPoseRef}
           closingProgressRef={closingProgressRef}
           isDark={isDark}
           accent={accent}
           lang={lang}
+          isStageActive={isStageActive}
+          isClosingActive={isClosingActive}
         />
       </div>
 
-      {/* Scroll-driven Hero Zone (headline & CTA stay local to #top while 3D logo stays fixed behind site) */}
+      {/* Scroll-driven Hero Zone (opens laptop, forms NW logo, then hands off seamlessly to #projects Logo Hub) */}
       <section
         id="top"
         ref={stageRef}
         aria-labelledby="hero-title"
-        className="relative z-10 h-[250svh] text-stage-ink"
+        className="relative z-10 h-[230svh] text-stage-ink"
       >
         <div className="sticky top-0 h-svh min-h-[580px] overflow-hidden">
           {/* Initial Hero Headline positioned above the closed laptop */}
