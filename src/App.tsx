@@ -72,12 +72,8 @@ export default function App() {
           onFullscreenScreenChange={setInFullscreenScreen}
         />
 
-        {/* Translucent Content Layer keeping White (Day) or Black (Night) Background + Novaweb Logo visible behind the site */}
-        <div
-          className={`relative z-10 text-foreground transition-colors duration-300 ${
-            isDark ? 'bg-[#070a09]/60' : 'bg-white/64'
-          }`}
-        >
+        {/* Solid Content Layer */}
+        <div className="relative z-10 bg-background text-foreground transition-colors duration-300">
           <CenterFlowProjects content={content} lang={lang} />
 
           {/* Editorial Sticky-Split 3-Pillar Services Section */}

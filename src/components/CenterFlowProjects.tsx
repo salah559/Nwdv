@@ -122,8 +122,9 @@ export function CenterFlowProjects({ content }: CenterFlowProjectsProps) {
               transition: 'transform 80ms linear',
             }}
           >
-            <div className="flex size-20 items-center justify-center rounded-2xl border border-border bg-background/90 shadow-lg backdrop-blur-xl ring-1 ring-accent/30">
-              <NovawebLogo className="size-11" />
+            <div className="relative flex size-24 items-center justify-center rounded-3xl border border-accent/50 bg-background/95 shadow-[0_0_50px_-10px_var(--accent,#10b981)] backdrop-blur-xl">
+              <div className="pointer-events-none absolute -inset-4 rounded-[2rem] bg-accent/15 blur-xl" />
+              <NovawebLogo className="relative size-12" />
             </div>
           </div>
 
