@@ -213,7 +213,7 @@ export function ProjectWindows({ content, lang, onSelectProjectForBrief }: Proje
                           </>
                         )}
                       </a>
-                    </div>
+                    </ProjectCardShell>
 
                     {/* Project Info + Direct Visit Button */}
                     <div className="mt-5 flex items-start justify-between gap-4">
@@ -249,7 +249,7 @@ export function ProjectWindows({ content, lang, onSelectProjectForBrief }: Proje
                           {content.projectsSection.detailsLabel}
                         </button>
                       </div>
-                    </ProjectCardShell>
+                    </div>
                   </ScrollReveal>
                 </li>
               );
