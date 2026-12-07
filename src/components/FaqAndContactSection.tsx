@@ -759,7 +759,11 @@ export function FaqAndContactSection({
                 <div className="mt-5 border-t border-border pt-4">
                   <a
                     href={`${NOVAWEB_CONTACT.whatsappBase}?text=${encodeURIComponent(
-                      `مرحباً Novaweb، أرغب في الاستفسار حول: ${selectedPackage || 'تطوير موقع إلكتروني'}`,
+                      lang === 'en'
+                        ? `Hello Novaweb, I'd like to inquire about: ${selectedPackage || 'Web Development'}`
+                        : lang === 'fr'
+                          ? `Bonjour Novaweb, je souhaite des informations sur : ${selectedPackage || 'Création de site web'}`
+                          : `مرحباً Novaweb، أرغب في الاستفسار حول: ${selectedPackage || 'تطوير موقع إلكتروني'}`,
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -951,7 +955,11 @@ export function FaqAndContactSection({
                   </div>
                   <a
                     href={`${NOVAWEB_CONTACT.whatsappBase}?text=${encodeURIComponent(
-                      `مرحباً Novaweb، أرغب في الاستفسار حول: ${selectedPackage || 'تطوير موقع إلكتروني'}`,
+                      lang === 'en'
+                        ? `Hello Novaweb, I'd like to inquire about: ${selectedPackage || 'Web Development'}`
+                        : lang === 'fr'
+                          ? `Bonjour Novaweb, je souhaite des informations sur : ${selectedPackage || 'Création de site web'}`
+                          : `مرحباً Novaweb، أرغب في الاستفسار حول: ${selectedPackage || 'تطوير موقع إلكتروني'}`,
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"

@@ -197,84 +197,58 @@ export function Navbar({
   ];
 
   return (
-    <div
-      className={`fixed inset-x-0 top-3 z-50 px-3 sm:px-6 transition-all duration-300 ${
-        inFullscreenScreen
-          ? 'translate-y-0 opacity-100'
-          : '-translate-y-full opacity-0 pointer-events-none'
-      }`}
-    >
-      <div ref={navWrapRef} className="relative mx-auto w-full max-w-[800px]">
-        <CardNav
-          logo={<HeaderRibbonMorphLogo isDark={isDark} />}
-          logoAlt={content.brand}
-          logoHref="#top"
-          items={items}
-          cta={{
-            label: content.nav.cta,
-            href: '#contact',
-            onClick: (event) => {
-              event.preventDefault();
-              scrollToSection('#contact');
-            },
-          }}
-          onLinkClick={(link, _item, event) => {
-            if (link.href?.startsWith('#')) {
-              event.preventDefault();
-              scrollToSection(link.href);
-            }
-          }}
-          controls={
-            <div className="inline-flex items-center gap-1.5">
-              {/* Compact single-button language trigger so mobile center logo never collides */}
-              <button
-                type="button"
-                onClick={() => setLangMenuOpen((prev) => !prev)}
-                aria-expanded={langMenuOpen}
-                aria-haspopup="menu"
-                aria-label="Language"
-                className={`inline-flex h-9 items-center gap-1 rounded-xl border px-2 text-[11px] font-semibold uppercase transition-colors ${
-                  langMenuOpen
-                    ? 'border-accent/60 bg-foreground text-background'
-                    : 'border-foreground/10 bg-foreground/5 hover:bg-foreground/10'
-                }`}
-              >
-                <HugeiconsIcon icon={Globe02Icon} size={14} strokeWidth={1.8} />
-                <span>{lang}</span>
-              </button>
+    <div ref={navWrapRef}>
+      {/* Compact Language & Day/Night controls available BEFORE scrolling to open the laptop */}
+      <div
+        className={`fixed top-3.5 end-3.5 z-50 transition-all duration-300 sm:top-5 sm:end-6 ${
+          inFullscreenScreen
+            ? 'pointer-events-none -translate-y-2 opacity-0'
+            : 'pointer-events-auto translate-y-0 opacity-100'
+        }`}
+      >
+        <div className="inline-flex items-center gap-1.5 rounded-2xl border border-foreground/12 bg-card/80 p-1 shadow-[0_12px_30px_-14px_rgb(0_0_0/0.28)] backdrop-blur-xl">
+          <button
+            type="button"
+            onClick={() => setLangMenuOpen((prev) => !prev)}
+            aria-expanded={langMenuOpen && !inFullscreenScreen}
+            aria-haspopup="menu"
+            aria-label="Language"
+            className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-semibold uppercase transition-colors ${
+              langMenuOpen
+                ? 'bg-foreground text-background'
+                : 'text-foreground hover:bg-foreground/10'
+            }`}
+          >
+            <HugeiconsIcon icon={Globe02Icon} size={14} strokeWidth={1.8} />
+            <span>{lang}</span>
+          </button>
 
-              <button
-                type="button"
-                onClick={onToggleDark}
-                aria-label={isDark ? content.dock.dayLabel : content.dock.nightLabel}
-                title={isDark ? content.dock.dayLabel : content.dock.nightLabel}
-                className="inline-flex size-9 items-center justify-center rounded-xl border border-foreground/10 bg-foreground/5 transition-colors hover:bg-foreground/10"
-              >
-                {isDark ? (
-                  <HugeiconsIcon icon={Sun03Icon} size={16} />
-                ) : (
-                  <HugeiconsIcon icon={Moon02Icon} size={16} />
-                )}
-              </button>
-            </div>
-          }
-          theme={isDark ? 'dark' : 'light'}
-          surface="glass"
-          intro={false}
-        />
+          <button
+            type="button"
+            onClick={onToggleDark}
+            aria-label={isDark ? content.dock.dayLabel : content.dock.nightLabel}
+            title={isDark ? content.dock.dayLabel : content.dock.nightLabel}
+            className="inline-flex size-8 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-foreground/10"
+          >
+            {isDark ? (
+              <HugeiconsIcon icon={Sun03Icon} size={16} />
+            ) : (
+              <HugeiconsIcon icon={Moon02Icon} size={16} />
+            )}
+          </button>
+        </div>
 
-        {/* Floating compact Language Popover outside CardNav overflow clip */}
-        {langMenuOpen && (
+        {langMenuOpen && !inFullscreenScreen && (
           <div
             role="menu"
             aria-label="Select language"
-            className="absolute top-[66px] end-2 z-50 w-36 overflow-hidden rounded-2xl border border-foreground/10 bg-card p-1.5 shadow-[0_20px_44px_-16px_rgb(0_0_0/0.35)]"
+            className="absolute top-[48px] end-0 z-50 w-36 overflow-hidden rounded-2xl border border-foreground/10 bg-card p-1.5 shadow-[0_20px_44px_-16px_rgb(0_0_0/0.35)]"
           >
             {LANG_OPTIONS.map((opt) => {
               const active = opt.code === lang;
               return (
                 <button
-                  key={opt.code}
+                  key={`pre-${opt.code}`}
                   type="button"
                   role="menuitemradio"
                   aria-checked={active}
@@ -295,6 +269,107 @@ export function Navbar({
             })}
           </div>
         )}
+      </div>
+
+      {/* Full CardNav sliding down cleanly once inside the fullscreen screen */}
+      <div
+        className={`fixed inset-x-0 top-3 z-50 px-3 sm:px-6 transition-all duration-300 ${
+          inFullscreenScreen
+            ? 'translate-y-0 opacity-100'
+            : '-translate-y-full opacity-0 pointer-events-none'
+        }`}
+      >
+        <div className="relative mx-auto w-full max-w-[800px]">
+          <CardNav
+            logo={<HeaderRibbonMorphLogo isDark={isDark} />}
+            logoAlt={content.brand}
+            logoHref="#top"
+            items={items}
+            cta={{
+              label: content.nav.cta,
+              href: '#contact',
+              onClick: (event) => {
+                event.preventDefault();
+                scrollToSection('#contact');
+              },
+            }}
+            onLinkClick={(link, _item, event) => {
+              if (link.href?.startsWith('#')) {
+                event.preventDefault();
+                scrollToSection(link.href);
+              }
+            }}
+            controls={
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setLangMenuOpen((prev) => !prev)}
+                  aria-expanded={langMenuOpen && inFullscreenScreen}
+                  aria-haspopup="menu"
+                  aria-label="Language"
+                  className={`inline-flex h-9 items-center gap-1 rounded-xl border px-2 text-[11px] font-semibold uppercase transition-colors ${
+                    langMenuOpen
+                      ? 'border-accent/60 bg-foreground text-background'
+                      : 'border-foreground/10 bg-foreground/5 hover:bg-foreground/10'
+                  }`}
+                >
+                  <HugeiconsIcon icon={Globe02Icon} size={14} strokeWidth={1.8} />
+                  <span>{lang}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onToggleDark}
+                  aria-label={isDark ? content.dock.dayLabel : content.dock.nightLabel}
+                  title={isDark ? content.dock.dayLabel : content.dock.nightLabel}
+                  className="inline-flex size-9 items-center justify-center rounded-xl border border-foreground/10 bg-foreground/5 transition-colors hover:bg-foreground/10"
+                >
+                  {isDark ? (
+                    <HugeiconsIcon icon={Sun03Icon} size={16} />
+                  ) : (
+                    <HugeiconsIcon icon={Moon02Icon} size={16} />
+                  )}
+                </button>
+              </div>
+            }
+            theme={isDark ? 'dark' : 'light'}
+            surface="glass"
+            intro={false}
+          />
+
+          {/* Floating compact Language Popover outside CardNav overflow clip */}
+          {langMenuOpen && inFullscreenScreen && (
+            <div
+              role="menu"
+              aria-label="Select language"
+              className="absolute top-[66px] end-2 z-50 w-36 overflow-hidden rounded-2xl border border-foreground/10 bg-card p-1.5 shadow-[0_20px_44px_-16px_rgb(0_0_0/0.35)]"
+            >
+              {LANG_OPTIONS.map((opt) => {
+                const active = opt.code === lang;
+                return (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={active}
+                    onClick={() => {
+                      onChangeLang(opt.code);
+                      setLangMenuOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
+                      active
+                        ? 'bg-foreground text-background'
+                        : 'text-foreground hover:bg-muted'
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    <span className="font-mono text-[10px] uppercase opacity-75">{opt.code}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

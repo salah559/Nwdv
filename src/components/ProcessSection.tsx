@@ -1,12 +1,20 @@
 import { AnalyticsUpIcon, CodeIcon, PaintBrush02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { StudioContent } from '../data/novawebData';
 import { NovawebLogo } from './NovawebLogo';
 
 interface ProcessSectionProps {
   content: StudioContent;
   processProgressRef: React.RefObject<number>;
+}
+
+interface ProcessWire {
+  d: string;
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
 }
 
 const PROCESS_ICONS = [PaintBrush02Icon, CodeIcon, AnalyticsUpIcon] as const;
@@ -19,6 +27,17 @@ const smoothstep = (edge0: number, edge1: number, x: number) => {
 
 export function ProcessSection({ content, processProgressRef }: ProcessSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
+  const stickyRef = useRef<HTMLDivElement>(null);
+  const hubBoxRef = useRef<HTMLDivElement>(null);
+  const stackBoxRef = useRef<HTMLDivElement>(null);
+  const stepBadgeRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const stepRowRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const [wireLayout, setWireLayout] = useState<{
+    w: number;
+    h: number;
+    leftWires: ProcessWire[];
+    rightWires: ProcessWire[];
+  }>({ w: 0, h: 0, leftWires: [], rightWires: [] });
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -41,6 +60,81 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
       window.removeEventListener('resize', updateScroll);
     };
   }, [processProgressRef]);
+
+  const steps = content.processSection.steps;
+
+  const measureWires = useCallback(() => {
+    if (!stickyRef.current || !hubBoxRef.current || !stackBoxRef.current) return;
+    const stageRect = stickyRef.current.getBoundingClientRect();
+    const hubRect = hubBoxRef.current.getBoundingClientRect();
+    const stackRect = stackBoxRef.current.getBoundingClientRect();
+    if (stageRect.width < 768 || hubRect.width < 10 || stackRect.width < 10) return;
+
+    const hubLeftX = hubRect.left - stageRect.left;
+    const hubRightX = hubRect.right - stageRect.left;
+    const hubCenterY = hubRect.top + hubRect.height / 2 - stageRect.top;
+
+    // Left conduits: Hub left edge -> exact isometric stack right side across top/middle/bottom layers
+    const stackEndX = stackRect.right - stageRect.left - 24;
+    const stackCenterY = stackRect.top + stackRect.height / 2 - stageRect.top;
+    const leftOffsets = [-92, 0, 92];
+    const leftWires: ProcessWire[] = leftOffsets.map((dy, idx) => {
+      const startY = hubCenterY + (idx - 1) * 10;
+      const endY = stackCenterY + dy;
+      const ctrlX = hubLeftX - (hubLeftX - stackEndX) * 0.52;
+      return {
+        d: `M ${hubLeftX.toFixed(1)} ${startY.toFixed(1)} C ${ctrlX.toFixed(1)} ${startY.toFixed(1)}, ${ctrlX.toFixed(1)} ${endY.toFixed(1)}, ${stackEndX.toFixed(1)} ${endY.toFixed(1)}`,
+        startX: hubLeftX,
+        startY,
+        endX: stackEndX,
+        endY,
+      };
+    });
+
+    // Right conduits: Hub right edge -> exact outer edge of step badge (in LTR) or left row edge (in RTL) without overlapping text
+    const rightWires: ProcessWire[] = steps.map((_, idx) => {
+      const row = stepRowRefs.current[idx];
+      const badge = stepBadgeRefs.current[idx];
+      const startY = hubCenterY + (idx - 1) * 10;
+      if (!row) {
+        return { d: '', startX: hubRightX, startY, endX: hubRightX, endY: startY };
+      }
+      const rowRect = row.getBoundingClientRect();
+      const targetAnchorX =
+        content.dir === 'ltr' && badge
+          ? badge.getBoundingClientRect().left - stageRect.left - 12
+          : rowRect.left - stageRect.left - 10;
+      const endX = Math.max(hubRightX + 18, targetAnchorX);
+      const endY =
+        badge && content.dir === 'ltr'
+          ? badge.getBoundingClientRect().top + badge.getBoundingClientRect().height / 2 - stageRect.top
+          : rowRect.top + rowRect.height / 2 - stageRect.top;
+      const ctrlX = hubRightX + (endX - hubRightX) * 0.52;
+      return {
+        d: `M ${hubRightX.toFixed(1)} ${startY.toFixed(1)} C ${ctrlX.toFixed(1)} ${startY.toFixed(1)}, ${ctrlX.toFixed(1)} ${endY.toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`,
+        startX: hubRightX,
+        startY,
+        endX,
+        endY,
+      };
+    });
+
+    setWireLayout({ w: stageRect.width, h: stageRect.height, leftWires, rightWires });
+  }, [content.dir, steps]);
+
+  useLayoutEffect(() => {
+    measureWires();
+  }, [measureWires]);
+
+  useEffect(() => {
+    const ro = new ResizeObserver(() => measureWires());
+    if (stickyRef.current) ro.observe(stickyRef.current);
+    window.addEventListener('resize', measureWires, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measureWires);
+    };
+  }, [measureWires]);
 
   // Continuous choreography anchored around the completely unobstructed Center WebGL Logo Hub:
   // 0.00 -> 0.24 : Translucent squircle Hub locks around WebGL Logo & circuits trace left/right
@@ -69,8 +163,6 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
     const docTop = el.getBoundingClientRect().top + window.scrollY;
     window.scrollTo({ top: docTop + totalScrollable * targetP, behavior: 'smooth' });
   };
-
-  const steps = content.processSection.steps;
 
   // Render helper for the 3 stacked isometric glass cards matching the reference aesthetic
   const renderIsometricStack = (mobile: boolean) => {
@@ -150,11 +242,11 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                     <div className="h-1.5 w-3/4 rounded-full bg-foreground/10" />
                     <div className="h-1.5 w-2/3 rounded-full bg-foreground/8" />
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-foreground/90 sm:text-[12px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate text-[11px] font-medium text-foreground/90 sm:text-[12px]">
                       01 · {layer.title.split('(')[0].trim()}
                     </span>
-                    <span className="inline-flex size-6 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-accent-ink sm:size-7">
+                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-accent-ink sm:size-7">
                       <HugeiconsIcon icon={LayerIcon} size={13} strokeWidth={2} />
                     </span>
                   </div>
@@ -178,11 +270,11 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                       );
                     })}
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-foreground/90 sm:text-[12px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate text-[11px] font-medium text-foreground/90 sm:text-[12px]">
                       02 · {layer.title.split('(')[0].trim()}
                     </span>
-                    <span className="inline-flex size-6 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-accent-ink sm:size-7">
+                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-accent-ink sm:size-7">
                       <HugeiconsIcon icon={LayerIcon} size={13} strokeWidth={2} />
                     </span>
                   </div>
@@ -206,11 +298,11 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                       );
                     })}
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-foreground/90 sm:text-[12px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate text-[11px] font-medium text-foreground/90 sm:text-[12px]">
                       03 · {layer.title.split('(')[0].trim()}
                     </span>
-                    <span className="inline-flex size-6 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-accent-ink sm:size-7">
+                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-accent-ink sm:size-7">
                       <HugeiconsIcon icon={LayerIcon} size={13} strokeWidth={2} />
                     </span>
                   </div>
@@ -236,7 +328,112 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
         className="pointer-events-none absolute top-[78svh] h-px w-px scroll-mt-0"
       />
 
-      <div className="pointer-events-none sticky top-0 flex h-svh min-h-[540px] items-center overflow-hidden bg-transparent">
+      <div
+        ref={stickyRef}
+        className="pointer-events-none sticky top-0 flex h-svh min-h-[540px] items-center overflow-hidden bg-transparent"
+      >
+        {/* Desktop 1:1 Pixel-Exact DOM-Measured SVG Conduits (never overlap EN/FR circles or AR text) */}
+        {wireLayout.w > 0 && wireLayout.h > 0 && (
+          <svg
+            viewBox={`0 0 ${wireLayout.w} ${wireLayout.h}`}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 hidden h-full w-full overflow-visible md:block"
+          >
+            {wireLayout.leftWires.map((wire, idx) => {
+              const active = activeStep === idx;
+              return (
+                <g key={`proc-l-${idx}`}>
+                  {active && (
+                    <path
+                      d={wire.d}
+                      fill="none"
+                      stroke="var(--accent)"
+                      strokeWidth="6"
+                      strokeLinecap="round"
+                      opacity={0.18 * conduitT}
+                      pathLength={1}
+                      strokeDasharray="1"
+                      strokeDashoffset={1 - conduitT}
+                    />
+                  )}
+                  <path
+                    d={wire.d}
+                    fill="none"
+                    stroke="var(--accent)"
+                    strokeWidth={active ? '2.2' : '1.3'}
+                    strokeLinecap="round"
+                    opacity={active ? 0.92 : 0.25}
+                    pathLength={1}
+                    strokeDasharray="1"
+                    strokeDashoffset={1 - conduitT}
+                  />
+                  <circle
+                    cx={wire.startX}
+                    cy={wire.startY}
+                    r={active ? '2.6' : '2'}
+                    fill="var(--accent)"
+                    opacity={hubFrameT * (active ? 0.95 : 0.45)}
+                  />
+                  <circle
+                    cx={wire.endX}
+                    cy={wire.endY}
+                    r={active ? '3.5' : '2.2'}
+                    fill="var(--accent)"
+                    opacity={conduitT > 0.85 ? (active ? 1 : 0.35) : 0}
+                  />
+                </g>
+              );
+            })}
+
+            {wireLayout.rightWires.map((wire, idx) => {
+              if (!wire.d) return null;
+              const active = activeStep === idx;
+              return (
+                <g key={`proc-r-${idx}`}>
+                  {active && (
+                    <path
+                      d={wire.d}
+                      fill="none"
+                      stroke="var(--accent)"
+                      strokeWidth="5.5"
+                      strokeLinecap="round"
+                      opacity={0.16 * conduitT}
+                      pathLength={1}
+                      strokeDasharray="1"
+                      strokeDashoffset={1 - conduitT}
+                    />
+                  )}
+                  <path
+                    d={wire.d}
+                    fill="none"
+                    stroke="var(--accent)"
+                    strokeWidth={active ? '2.2' : '1.25'}
+                    strokeLinecap="round"
+                    opacity={active ? 0.92 : 0.22}
+                    pathLength={1}
+                    strokeDasharray="1"
+                    strokeDashoffset={1 - conduitT}
+                  />
+                  <circle
+                    cx={wire.startX}
+                    cy={wire.startY}
+                    r={active ? '2.6' : '2'}
+                    fill="var(--accent)"
+                    opacity={hubFrameT * (active ? 0.95 : 0.45)}
+                  />
+                  <circle
+                    cx={wire.endX}
+                    cy={wire.endY}
+                    r={active ? '3.4' : '2.1'}
+                    fill="var(--accent)"
+                    opacity={conduitT > 0.85 ? (active ? 1 : 0.3) : 0}
+                  />
+                </g>
+              );
+            })}
+          </svg>
+        )}
+
         {/* Desktop Glowing Hub Core Frame locked unobstructed at exact Center (50vw, 50vh) */}
         <div
           className="pointer-events-none absolute left-1/2 top-1/2 z-20 hidden -translate-x-1/2 -translate-y-1/2 md:block"
@@ -255,7 +452,10 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
               className="absolute left-1/2 top-1/2 rounded-[22px] border border-accent/65"
             />
           ))}
-          <div className="relative size-[86px] rounded-[19px] border border-accent/60 bg-transparent shadow-[0_0_40px_-6px_color-mix(in_srgb,var(--accent)_45%,transparent)]" />
+          <div
+            ref={hubBoxRef}
+            className="relative size-[86px] rounded-[19px] border border-accent/60 bg-transparent shadow-[0_0_40px_-6px_color-mix(in_srgb,var(--accent)_45%,transparent)]"
+          />
         </div>
 
         {/* Mobile Glowing Hub Core Frame cleanly unobstructed above the stack at (50vw, 28%) */}
@@ -273,83 +473,9 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
 
         {/* Desktop 3-Column Layout: [Isometric Stack Left] — [Unobstructed WebGL Logo Center] — [Steps Right] */}
         <div dir="ltr" className="pointer-events-none relative z-20 mx-auto hidden w-full max-w-[1220px] px-6 md:block lg:px-10">
-          {/* SVG Emerald Circuit Conduits branching Left (to 3 layers) & Right (to active Step) from Center Logo */}
-          <svg
-            viewBox="0 0 1200 520"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-          >
-            {/* Left branches: Center Logo Hub -> 3 Isometric Glass Cards */}
-            {[
-              { d: 'M 548 260 C 495 260, 480 156, 428 156', active: activeStep === 0, cy: 156 },
-              { d: 'M 548 260 L 428 260', active: activeStep === 1, cy: 260 },
-              { d: 'M 548 260 C 495 260, 480 364, 428 364', active: activeStep === 2, cy: 364 },
-            ].map((branch, idx) => (
-              <g key={`proc-l-${idx}`}>
-                {branch.active && (
-                  <path
-                    d={branch.d}
-                    fill="none"
-                    stroke="var(--accent)"
-                    strokeWidth="6"
-                    opacity={0.18 * conduitT}
-                    pathLength={1}
-                    strokeDasharray="1"
-                    strokeDashoffset={1 - conduitT}
-                  />
-                )}
-                <path
-                  d={branch.d}
-                  fill="none"
-                  stroke="var(--accent)"
-                  strokeWidth={branch.active ? '2.2' : '1.3'}
-                  opacity={branch.active ? 0.92 : 0.25}
-                  pathLength={1}
-                  strokeDasharray="1"
-                  strokeDashoffset={1 - conduitT}
-                />
-                <circle
-                  cx="428"
-                  cy={branch.cy}
-                  r={branch.active ? '3.5' : '2.2'}
-                  fill="var(--accent)"
-                  opacity={conduitT > 0.85 ? (branch.active ? 1 : 0.35) : 0}
-                />
-              </g>
-            ))}
-
-            {/* Right conduits: Center Logo Hub -> Active 01 / 02 / 03 Step */}
-            {[
-              { d: 'M 652 260 C 695 260, 710 212, 760 212', active: activeStep === 0, cy: 212 },
-              { d: 'M 652 260 C 695 260, 710 296, 760 296', active: activeStep === 1, cy: 296 },
-              { d: 'M 652 260 C 695 260, 710 380, 760 380', active: activeStep === 2, cy: 380 },
-            ].map((branch, idx) => (
-              <g key={`proc-r-${idx}`}>
-                <path
-                  d={branch.d}
-                  fill="none"
-                  stroke="var(--accent)"
-                  strokeWidth={branch.active ? '2.2' : '1.25'}
-                  opacity={branch.active ? 0.9 : 0.22}
-                  pathLength={1}
-                  strokeDasharray="1"
-                  strokeDashoffset={1 - conduitT}
-                />
-                <circle
-                  cx="760"
-                  cy={branch.cy}
-                  r={branch.active ? '3.2' : '2'}
-                  fill="var(--accent)"
-                  opacity={conduitT > 0.85 ? (branch.active ? 1 : 0.3) : 0}
-                />
-              </g>
-            ))}
-          </svg>
-
-          <div className="relative grid grid-cols-[minmax(0,1fr)_140px_minmax(0,1fr)] items-center gap-4">
+          <div className="relative grid grid-cols-[minmax(0,1fr)_156px_minmax(0,1fr)] items-center gap-6">
             {/* LEFT: 3 Unfolding Isometric Glass Cards */}
-            <div>{renderIsometricStack(false)}</div>
+            <div ref={stackBoxRef}>{renderIsometricStack(false)}</div>
 
             {/* CENTER: Pure Unobstructed Void over the exact (50vw, 50vh) WebGL Logo Core */}
             <div className="h-[220px]" aria-hidden="true" />
@@ -359,13 +485,12 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
               dir={content.dir}
               style={{
                 opacity: copyRevealT,
-                transform: `translate3d(${((1 - copyRevealT) * 18).toFixed(1)}px, 0, 0)`,
                 pointerEvents: copyRevealT > 0.35 ? 'auto' : 'none',
               }}
             >
               <h2
                 id="process-title"
-                className="max-w-[16ch] text-[clamp(1.6rem,3vw,2.75rem)] font-medium leading-[1.1] tracking-[-0.035em] text-balance text-foreground"
+                className="max-w-[18ch] text-[clamp(1.6rem,3vw,2.75rem)] font-medium leading-[1.1] tracking-[-0.035em] text-balance text-foreground"
               >
                 {content.processSection.heading}
               </h2>
@@ -376,7 +501,12 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                   const StepIcon = PROCESS_ICONS[idx % PROCESS_ICONS.length];
 
                   return (
-                    <li key={step.num}>
+                    <li
+                      key={step.num}
+                      ref={(el) => {
+                        stepRowRefs.current[idx] = el;
+                      }}
+                    >
                       <button
                         type="button"
                         onClick={() => scrollToStep(idx)}
@@ -385,6 +515,9 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                         }`}
                       >
                         <span
+                          ref={(el) => {
+                            stepBadgeRefs.current[idx] = el;
+                          }}
                           className={`mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold tabular-nums transition-all duration-300 ${
                             isActive
                               ? 'bg-accent text-accent-foreground shadow-[0_0_20px_-2px_color-mix(in_srgb,var(--accent)_75%,transparent)]'
