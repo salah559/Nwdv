@@ -1,6 +1,7 @@
 import { ArrowDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { AccentTheme, Lang, StudioContent } from '../data/novawebData';
+import { scrollToSection } from '../utils/scrollToSection';
 import { type LogoJourneyPose, StudioMonolithStage } from './three/StudioMonolithStage';
 
 interface HeroStageProps {
@@ -98,18 +99,20 @@ export function HeroStage({
           isStageActive ? 'opacity-100 visible' : 'opacity-0 invisible'
         }`}
       >
-        <StudioMonolithStage
-          variant="hero"
-          progressRef={progressRef}
-          hubProgressRef={hubProgressRef}
-          journeyPoseRef={journeyPoseRef}
-          closingProgressRef={closingProgressRef}
-          isDark={isDark}
-          accent={accent}
-          lang={lang}
-          isStageActive={isStageActive}
-          isClosingActive={isClosingActive}
-        />
+        <div className="relative h-svh w-full">
+          <StudioMonolithStage
+            variant="hero"
+            progressRef={progressRef}
+            hubProgressRef={hubProgressRef}
+            journeyPoseRef={journeyPoseRef}
+            closingProgressRef={closingProgressRef}
+            isDark={isDark}
+            accent={accent}
+            lang={lang}
+            isStageActive={isStageActive}
+            isClosingActive={isClosingActive}
+          />
+        </div>
       </div>
 
       {/* Scroll-driven Hero Zone (opens laptop, forms NW logo, then hands off seamlessly to #projects Logo Hub) */}
@@ -117,9 +120,9 @@ export function HeroStage({
         id="top"
         ref={stageRef}
         aria-labelledby="hero-title"
-        className="relative z-10 h-[230svh] text-stage-ink"
+        className="pointer-events-none relative z-10 h-[230svh] text-stage-ink"
       >
-        <div className="sticky top-0 h-svh min-h-[580px] overflow-hidden">
+        <div className="pointer-events-none sticky top-0 h-svh min-h-[580px] overflow-hidden">
           {/* Initial Hero Headline positioned above the closed laptop */}
           <div
             className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-svh min-h-[580px] flex-col items-center justify-start px-5 pt-22 text-center will-change-[opacity,transform] sm:pt-32"
@@ -161,7 +164,12 @@ export function HeroStage({
           >
             <a
               href="#projects"
-              className="pointer-events-auto inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-6 text-[14px] font-medium text-background whitespace-nowrap shrink-0 shadow-lg transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98]"
+              onClick={(event) => {
+                event.preventDefault();
+                scrollToSection('#projects');
+              }}
+              style={{ pointerEvents: scrollState.zoomActionOpacity > 0.2 ? 'auto' : 'none' }}
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-6 text-[14px] font-medium text-background whitespace-nowrap shrink-0 shadow-lg transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98]"
             >
               <span>{content.hero.seeInAction}</span>
               <ArrowDown className="size-3.5" aria-hidden="true" />

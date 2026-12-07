@@ -227,7 +227,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
     <section
       ref={sectionRef}
       aria-labelledby="process-title"
-      className="relative z-10 -mt-[100svh] h-[250svh] bg-transparent text-foreground"
+      className="pointer-events-none relative z-10 -mt-[100svh] h-[250svh] bg-transparent text-foreground"
     >
       {/* Anchor target positioned where stack & step 1/2 transition cleanly into view */}
       <div
@@ -236,7 +236,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
         className="pointer-events-none absolute top-[78svh] h-px w-px scroll-mt-0"
       />
 
-      <div className="sticky top-0 flex h-svh min-h-[620px] items-center overflow-hidden bg-transparent">
+      <div className="pointer-events-none sticky top-0 flex h-svh min-h-[540px] items-center overflow-hidden bg-transparent">
         {/* Desktop Glowing Hub Core Frame locked unobstructed at exact Center (50vw, 50vh) */}
         <div
           className="pointer-events-none absolute left-1/2 top-1/2 z-20 hidden -translate-x-1/2 -translate-y-1/2 md:block"
@@ -260,7 +260,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
 
         {/* Mobile Glowing Hub Core Frame cleanly unobstructed above the stack at (50vw, 28%) */}
         <div
-          className="pointer-events-none absolute left-1/2 top-[calc(50%-22vh)] z-20 -translate-x-1/2 -translate-y-1/2 md:hidden"
+          className="pointer-events-none absolute left-1/2 top-[28%] z-20 -translate-x-1/2 -translate-y-1/2 md:hidden"
           style={{ opacity: hubFrameT }}
         >
           <span
@@ -272,7 +272,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
         </div>
 
         {/* Desktop 3-Column Layout: [Isometric Stack Left] — [Unobstructed WebGL Logo Center] — [Steps Right] */}
-        <div dir="ltr" className="relative z-20 mx-auto hidden w-full max-w-[1220px] px-6 md:block lg:px-10">
+        <div dir="ltr" className="pointer-events-none relative z-20 mx-auto hidden w-full max-w-[1220px] px-6 md:block lg:px-10">
           {/* SVG Emerald Circuit Conduits branching Left (to 3 layers) & Right (to active Step) from Center Logo */}
           <svg
             viewBox="0 0 1200 520"

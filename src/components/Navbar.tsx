@@ -3,6 +3,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Globe02Icon, Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons';
 import CardNav, { type CardNavItem } from './CardNav';
 import type { Lang, StudioContent } from '../data/novawebData';
+import { scrollToSection } from '../utils/scrollToSection';
 
 interface NavbarProps {
   content: StudioContent;
@@ -209,7 +210,20 @@ export function Navbar({
           logoAlt={content.brand}
           logoHref="#top"
           items={items}
-          cta={{ label: content.nav.cta, href: '#contact' }}
+          cta={{
+            label: content.nav.cta,
+            href: '#contact',
+            onClick: (event) => {
+              event.preventDefault();
+              scrollToSection('#contact');
+            },
+          }}
+          onLinkClick={(link, _item, event) => {
+            if (link.href?.startsWith('#')) {
+              event.preventDefault();
+              scrollToSection(link.href);
+            }
+          }}
           controls={
             <div className="inline-flex items-center gap-1.5">
               {/* Compact single-button language trigger so mobile center logo never collides */}

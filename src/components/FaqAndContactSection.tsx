@@ -265,7 +265,7 @@ export function FaqAndContactSection({
       <section
         ref={faqRef}
         aria-labelledby="faq-title"
-        className="relative z-10 -mt-[100svh] h-[240svh] bg-transparent text-foreground"
+        className="pointer-events-none relative z-10 -mt-[100svh] h-[240svh] bg-transparent text-foreground"
       >
         <div
           id="faq"
@@ -275,7 +275,7 @@ export function FaqAndContactSection({
 
         <div
           ref={faqStickyRef}
-          className="sticky top-0 flex h-svh min-h-[620px] items-center overflow-hidden bg-transparent"
+          className="pointer-events-none sticky top-0 flex h-svh min-h-[540px] items-center overflow-hidden bg-transparent"
         >
           {/* Desktop 1:1 Pixel SVG Neural Wiring Overlay connecting real DOM Hub -> real Question Buttons -> real Answer Card */}
           {faqWires.w > 0 && faqWires.h > 0 && (
@@ -398,9 +398,9 @@ export function FaqAndContactSection({
             />
           </div>
 
-          {/* Mobile Logo Hub Frame at (50vw, 50vh - 18vh) */}
+          {/* Mobile Logo Hub Frame at exact 32% */}
           <div
-            className="pointer-events-none absolute left-1/2 top-[calc(50%-18vh)] z-20 -translate-x-1/2 -translate-y-1/2 md:hidden"
+            className="pointer-events-none absolute left-1/2 top-[32%] z-20 -translate-x-1/2 -translate-y-1/2 md:hidden"
             style={{ opacity: faqHubT }}
           >
             <span
@@ -412,7 +412,7 @@ export function FaqAndContactSection({
           </div>
 
           {/* Desktop 3-Column Grid (Stationary outer slots so DOM measurement aligns 100% accurately with SVG) */}
-          <div dir="ltr" className="relative z-20 mx-auto hidden w-full max-w-[1180px] px-6 md:block lg:px-10">
+          <div dir="ltr" className="pointer-events-none relative z-20 mx-auto hidden w-full max-w-[1180px] px-6 md:block lg:px-10">
             <div className="relative grid grid-cols-[minmax(0,5fr)_148px_minmax(0,5fr)] items-center gap-4">
               {/* Left Column: Questions */}
               <div
@@ -593,7 +593,7 @@ export function FaqAndContactSection({
       <section
         ref={contactRef}
         aria-labelledby="contact-title"
-        className="relative z-10 -mt-[100svh] h-[230svh] bg-transparent text-foreground"
+        className="pointer-events-none relative z-10 -mt-[100svh] h-[230svh] bg-transparent text-foreground"
       >
         <div
           id="contact"
@@ -603,7 +603,7 @@ export function FaqAndContactSection({
 
         <div
           ref={contactStickyRef}
-          className="sticky top-0 flex h-svh min-h-[630px] flex-col overflow-hidden bg-transparent pt-[82px] pb-4 md:justify-between md:pt-20 md:pb-7"
+          className="pointer-events-none sticky top-0 flex h-svh min-h-[540px] flex-col overflow-hidden bg-transparent pt-[82px] pb-4 md:justify-between md:pt-20 md:pb-7"
         >
           {/* Desktop 1:1 Pixel SVG 2-Way Emerald Circuit linking exact Hub Bottom Ports -> Top Center Inlets of Both Cards */}
           {contactWires.w > 0 && contactWires.h > 0 && (
@@ -677,9 +677,9 @@ export function FaqAndContactSection({
             </p>
           </div>
 
-          {/* Center-Upper Hub Frame pixel-locked over WebGL Logo at (50vw, 50vh - 17vh) */}
+          {/* Center-Upper Hub Frame pixel-locked over WebGL Logo at exact 33% */}
           <div
-            className="pointer-events-none absolute left-1/2 top-[calc(50%-17vh)] z-10 -translate-x-1/2 -translate-y-1/2"
+            className="pointer-events-none absolute left-1/2 top-[33%] z-10 -translate-x-1/2 -translate-y-1/2"
             style={{ opacity: contHubT }}
           >
             {[1, 2].map((ringIdx) => (
@@ -702,7 +702,7 @@ export function FaqAndContactSection({
           </div>
 
           {/* Desktop Dual Connected Cards */}
-          <div className="relative z-20 mx-auto hidden w-full max-w-[1140px] px-6 md:block lg:px-10">
+          <div className="pointer-events-none relative z-20 mx-auto hidden w-full max-w-[1140px] px-6 md:block lg:px-10">
             <div
               dir="ltr"
               className="grid grid-cols-2 items-stretch gap-5 lg:gap-7"

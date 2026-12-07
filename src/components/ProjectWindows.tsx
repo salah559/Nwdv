@@ -20,6 +20,7 @@ interface ProjectNodeCardProps {
   highlighted?: boolean;
   visitLabel: string;
   compact?: boolean;
+  widePreview?: boolean;
 }
 
 function ProjectNodeCard({
@@ -28,6 +29,7 @@ function ProjectNodeCard({
   highlighted = false,
   visitLabel,
   compact = false,
+  widePreview = false,
 }: ProjectNodeCardProps) {
   const [imgError, setImgError] = useState(false);
   const scale = 0.86 + 0.14 * revealT;
@@ -63,7 +65,7 @@ function ProjectNodeCard({
       {/* Project Screenshot Thumbnail */}
       <div
         className={`relative w-full overflow-hidden rounded-[11px] border border-foreground/[0.06] bg-muted ${
-          compact ? 'h-14' : 'aspect-[16/10]'
+          compact ? (widePreview ? 'h-[70px]' : 'h-14') : 'aspect-[16/10]'
         }`}
       >
         {imgError ? (
@@ -78,9 +80,10 @@ function ProjectNodeCard({
             src={project.image}
             alt={project.title}
             loading="eager"
-            referrerPolicy="no-referrer"
             onError={() => setImgError(true)}
-            className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.04]"
+            className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04] ${
+              widePreview || project.id === 'ambadhesifs' ? 'object-center' : 'object-top'
+            }`}
           />
         )}
       </div>
@@ -145,28 +148,28 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
   // 0.08 -> 0.34 : Hub emerald rim, concentric squircle rings, ports & top header bloom around that Logo
   // 0.22 -> 0.62 : Curved emerald Bezier branches grow symmetrically outward from Hub edges
   // 0.44 -> 0.82 : Connected clickable Project Cards unfurl at branch tips
-  const retractNodes = 1 - smoothstep(0.84, 0.95, progress);
-  const retractBranches = 1 - smoothstep(0.86, 0.98, progress);
-  const retractShell = 1 - smoothstep(0.89, 1.0, progress);
+  const retractNodes = 1 - smoothstep(0.86, 0.96, progress);
+  const retractBranches = 1 - smoothstep(0.88, 0.98, progress);
+  const retractShell = 1 - smoothstep(0.9, 1.0, progress);
 
-  const hubShellT = smoothstep(0.08, 0.32, progress) * retractShell;
-  const headerT = smoothstep(0.14, 0.36, progress) * retractNodes;
-  const portT = smoothstep(0.18, 0.34, progress) * retractShell;
+  const hubShellT = smoothstep(0.08, 0.3, progress) * retractShell;
+  const headerT = smoothstep(0.12, 0.34, progress) * retractNodes;
+  const portT = smoothstep(0.16, 0.32, progress) * retractShell;
 
-  const branchTopT = smoothstep(0.24, 0.56, progress) * retractBranches;
-  const branchBottomT = smoothstep(0.32, 0.66, progress) * retractBranches;
-  const traceCenterT = smoothstep(0.26, 0.62, progress) * retractBranches;
+  const branchTopT = smoothstep(0.22, 0.5, progress) * retractBranches;
+  const branchBottomT = smoothstep(0.28, 0.58, progress) * retractBranches;
+  const traceCenterT = smoothstep(0.24, 0.54, progress) * retractBranches;
 
-  const topNodesT = smoothstep(0.46, 0.74, progress) * retractNodes;
-  const bottomNodesT = smoothstep(0.54, 0.84, progress) * retractNodes;
+  const topNodesT = smoothstep(0.38, 0.64, progress) * retractNodes;
+  const bottomNodesT = smoothstep(0.46, 0.72, progress) * retractNodes;
 
   return (
     <section
       ref={sectionRef}
       aria-labelledby="projects-title"
-      className="relative z-10 -mt-[100svh] h-[270svh] bg-transparent text-foreground"
+      className="pointer-events-none relative z-10 -mt-[100svh] h-[270svh] bg-transparent text-foreground"
     >
-      {/* Anchor target positioned where the Hub, branches & all 4 project nodes are fully bloomed */}
+      {/* Anchor target positioned dead-center in the 100% bloomed plateau (progress = 0.776) */}
       <div
         id="projects"
         aria-hidden="true"
@@ -174,7 +177,7 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
       />
 
       {/* Transparent sticky viewport overlay aligned pixel-for-pixel over the fixed WebGL Logo */}
-      <div className="sticky top-0 h-svh min-h-[600px] overflow-hidden bg-transparent">
+      <div className="pointer-events-none sticky top-0 h-svh min-h-[540px] overflow-hidden bg-transparent">
         {/* Top Editorial Header floating independently so Center Hub remains unobstructed */}
         <div
           className="pointer-events-none absolute inset-x-0 top-[82px] z-30 mx-auto w-full max-w-[1200px] px-5 sm:top-20 sm:px-8 lg:px-10"
@@ -407,10 +410,10 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
           </div>
         </div>
 
-        {/* MOBILE (< md): Hub Frame Locked at (50vw, 34%) -> Forked SVG -> 2x2 Project Nodes */}
+        {/* MOBILE (< md): Hub Frame Locked at (50vw, 34%) -> Forked SVG -> 2+1 Project Nodes */}
         <div className="pointer-events-none absolute inset-0 md:hidden">
-          {/* Mobile Center Hub Frame around real WebGL Laptop Logo at 34% */}
-          <div className="absolute left-1/2 top-[calc(50%-16vh)] z-10 -translate-x-1/2 -translate-y-1/2">
+          {/* Mobile Center Hub Frame around real WebGL Laptop Logo at exact 34% */}
+          <div className="absolute left-1/2 top-[34%] z-10 -translate-x-1/2 -translate-y-1/2">
             {[1, 2].map((ringIdx) => (
               <span
                 key={`m-ring-${ringIdx}`}
@@ -432,13 +435,13 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
           {/* Fork SVG + Balanced 2+1 Project Cards anchored directly to Hub bottom port */}
           <div className="absolute inset-x-0 top-[calc(34%+36px)] bottom-3 flex flex-col items-center px-4">
             <svg
-              viewBox="0 0 340 34"
+              viewBox="0 0 340 30"
               aria-hidden="true"
-              className="h-7 w-full max-w-[340px] shrink-0 overflow-visible"
+              className="h-5 w-full max-w-[340px] shrink-0 overflow-visible"
             >
               <circle cx="170" cy="2" r="2.8" fill="var(--accent)" opacity={portT} />
               <path
-                d="M 170 2 C 170 18, 86 14, 86 32"
+                d="M 170 2 C 170 16, 86 12, 86 28"
                 fill="none"
                 stroke="var(--accent)"
                 strokeWidth="1.75"
@@ -447,7 +450,7 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
                 strokeDashoffset={1 - branchTopT}
               />
               <path
-                d="M 170 2 L 170 32"
+                d="M 170 2 L 170 28"
                 fill="none"
                 stroke="var(--accent)"
                 strokeWidth="1.75"
@@ -456,7 +459,7 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
                 strokeDashoffset={1 - branchBottomT}
               />
               <path
-                d="M 170 2 C 170 18, 254 14, 254 32"
+                d="M 170 2 C 170 16, 254 12, 254 28"
                 fill="none"
                 stroke="var(--accent)"
                 strokeWidth="1.75"
@@ -464,9 +467,9 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
                 strokeDasharray="1"
                 strokeDashoffset={1 - branchTopT}
               />
-              <circle cx="86" cy="32" r="2.6" fill="var(--accent)" opacity={branchTopT > 0.85 ? 1 : 0} />
-              <circle cx="170" cy="32" r="2.6" fill="var(--accent)" opacity={branchBottomT > 0.85 ? 1 : 0} />
-              <circle cx="254" cy="32" r="2.6" fill="var(--accent)" opacity={branchTopT > 0.85 ? 1 : 0} />
+              <circle cx="86" cy="28" r="2.6" fill="var(--accent)" opacity={branchTopT > 0.85 ? 1 : 0} />
+              <circle cx="170" cy="28" r="2.6" fill="var(--accent)" opacity={branchBottomT > 0.85 ? 1 : 0} />
+              <circle cx="254" cy="28" r="2.6" fill="var(--accent)" opacity={branchTopT > 0.85 ? 1 : 0} />
             </svg>
 
             <div className="grid w-full max-w-[370px] grid-cols-2 gap-2">
@@ -494,6 +497,7 @@ export function ProjectWindows({ content, hubProgressRef }: ProjectWindowsProps)
                     highlighted
                     visitLabel={content.projectsSection.visitLabel}
                     compact
+                    widePreview
                   />
                 </div>
               )}

@@ -63,31 +63,31 @@ export default function App() {
       const projectsCore: LogoJourneyPose = {
         xVw: 0,
         yVh: isDesktop ? 0 : -16,
-        scaleFactor: isDesktop ? 1 : 0.68,
+        scaleFactor: isDesktop ? 1 : 0.84,
         rotDeg: 0,
       };
       const procCore: LogoJourneyPose = {
         xVw: 0,
         yVh: isDesktop ? 0 : -22,
-        scaleFactor: isDesktop ? 0.88 : 0.62,
+        scaleFactor: isDesktop ? 0.88 : 0.74,
         rotDeg: 0,
       };
       const pricingCore: LogoJourneyPose = {
         xVw: 0,
         yVh: isDesktop ? -14 : -16,
-        scaleFactor: isDesktop ? 0.8 : 0.66,
+        scaleFactor: isDesktop ? 0.8 : 0.8,
         rotDeg: 0,
       };
       const faqCore: LogoJourneyPose = {
         xVw: 0,
         yVh: isDesktop ? 2 : -18,
-        scaleFactor: isDesktop ? 0.8 : 0.66,
+        scaleFactor: isDesktop ? 0.8 : 0.78,
         rotDeg: 0,
       };
       const contactCore: LogoJourneyPose = {
         xVw: 0,
         yVh: -17,
-        scaleFactor: isDesktop ? 0.78 : 0.64,
+        scaleFactor: isDesktop ? 0.78 : 0.78,
         rotDeg: 0,
       };
 

@@ -194,6 +194,12 @@ function fillFacetCentered(
   ctx.fill();
 }
 
+function getFullZoomDistance(aspect: number): number {
+  const safeAspect = Math.max(aspect, 0.35);
+  // Keep vertical visible half-height strictly inside screen plane (halfH = 0.95) so bezels never show on portrait mobile
+  return Math.min(2.48, 1.3 / (0.32492 * safeAspect));
+}
+
 function paintLogoMorphScreenCanvas(
   canvas: HTMLCanvasElement,
   accentHex: string,
@@ -206,6 +212,7 @@ function paintLogoMorphScreenCanvas(
   shiftCanvasY: number,
   rotRad: number,
   hideDomainTagT: number,
+  visibleCanvasW: number,
 ) {
   const ctx = canvas.getContext('2d')!;
   const W = canvas.width;
@@ -213,6 +220,7 @@ function paintLogoMorphScreenCanvas(
   const cx = W / 2;
   const cy = H / 2;
   const resScale = W / 1536;
+  const fitWordMult = Math.min(1, Math.max(0.42, (visibleCanvasW * 0.84) / (820 * resScale)));
 
   // White screen background in Day mode, deep obsidian black in Night mode
   ctx.fillStyle = isDark ? '#070a09' : '#ffffff';
@@ -250,16 +258,19 @@ function paintLogoMorphScreenCanvas(
   const easeMerge = mergeT * mergeT * (3 - 2 * mergeT);
 
   const letters = ['N', 'O', 'V', 'A', 'W', 'E', 'B'];
-  ctx.font = `700 ${Math.round(116 * resScale)}px "Plus Jakarta Sans", sans-serif`;
+  ctx.font = `700 ${Math.round(116 * resScale * fitWordMult)}px "Plus Jakarta Sans", sans-serif`;
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'center';
 
   const hMetrics = ctx.measureText('H');
-  const capHeight = hMetrics.actualBoundingBoxAscent > 20 * resScale ? hMetrics.actualBoundingBoxAscent : 84 * resScale;
+  const capHeight =
+    hMetrics.actualBoundingBoxAscent > 14 * resScale
+      ? hMetrics.actualBoundingBoxAscent
+      : 84 * resScale * fitWordMult;
   const scaleWord = capHeight / 17.0;
-  const scaleLogo = 12.6 * resScale;
+  const scaleLogo = Math.min(12.6 * resScale, (visibleCanvasW * 0.42) / 26.4);
 
-  const letterGap = 16 * resScale;
+  const letterGap = 16 * resScale * fitWordMult;
   const widths = letters.map((ch) => {
     if (ch === 'N') return 16.4 * scaleWord;
     if (ch === 'W') return 23.2 * scaleWord;
@@ -422,8 +433,10 @@ function paintLogoMorphScreenCanvas(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = isDark ? 'rgba(255,255,255,0.75)' : 'rgba(11,12,12,0.62)';
-    ctx.font = `500 ${Math.round(22 * resScale)}px monospace`;
-    ctx.fillText('novawebdv.com', logoCx, logoCy + (195 + (1 - tagIn) * 16) * resScale);
+    const tagSize = Math.round(22 * resScale * Math.max(0.75, fitWordMult));
+    ctx.font = `500 ${tagSize}px monospace`;
+    const tagOffsetY = (115 + 80 * fitWordMult + (1 - tagIn) * 14) * resScale;
+    ctx.fillText('novawebdv.com', logoCx, logoCy + tagOffsetY);
     ctx.restore();
   }
   ctx.restore();
@@ -617,19 +630,17 @@ export function StudioMonolithStage({
       const cw = container.clientWidth || window.innerWidth;
       const ch = container.clientHeight || window.innerHeight;
       const aspect = cw / Math.max(ch, 1);
-      const dFull =
-        aspect < 1.0
-          ? Math.min(2.55, 0.92 / (0.65 * Math.max(aspect, 0.45)))
-          : Math.min(2.1, 1.3 / (0.32492 * aspect));
+      const dFull = getFullZoomDistance(aspect);
       const worldHeightVisible = 2 * dFull * Math.tan(THREE.MathUtils.degToRad(18));
       const cssPxPerWorldUnit = ch / Math.max(worldHeightVisible, 0.1);
       const canvasPxPerWorldUnit = screenCanvas.height / 1.9;
-      const baseHubWidthPx = cw < 768 ? 44 : 58;
+      const baseHubWidthPx = cw < 768 ? 46 : 58;
       const pxToCanvasRatio = canvasPxPerWorldUnit / Math.max(cssPxPerWorldUnit, 0.01);
       const baseHubCanvasScale = (baseHubWidthPx * pxToCanvasRatio) / 26.4;
       const vwToCanvas = (cw / 100) * pxToCanvasRatio;
       const vhToCanvas = (ch / 100) * pxToCanvasRatio;
-      return { baseHubCanvasScale, vwToCanvas, vhToCanvas };
+      const visibleCanvasW = cw * pxToCanvasRatio;
+      return { baseHubCanvasScale, vwToCanvas, vhToCanvas, visibleCanvasW };
     };
 
     let currentMorphT = variant === 'hero' ? 0 : 1;
@@ -678,6 +689,7 @@ export function StudioMonolithStage({
         shiftCanvasY,
         rotRad,
         hideTagVal,
+        lastMetrics.visibleCanvasW,
       );
       screenTexture.needsUpdate = true;
       lastPaintedMorph = morphVal;
@@ -1073,10 +1085,7 @@ export function StudioMonolithStage({
 
         const aspect = camera.aspect || 1.6;
         const portraitPull = aspect < 0.95 ? Math.min(1.88, 0.95 / Math.max(aspect, 0.45)) : 1;
-        const dFull =
-          aspect < 1.0
-            ? Math.min(3.65, 1.38 / (0.3443 * Math.max(aspect, 0.45)))
-            : Math.min(2.1, 1.3 / (0.32492 * aspect));
+        const dFull = getFullZoomDistance(aspect);
 
         const fullCamX = _screenPos.x + _screenNormal.x * dFull;
         const fullCamY = _screenPos.y + _screenNormal.y * dFull;

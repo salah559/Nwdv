@@ -1,6 +1,7 @@
 import { ArrowUpRight, Check } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PricingTier, StudioContent } from '../data/novawebData';
+import { scrollToSection } from '../utils/scrollToSection';
 
 interface PricingSectionProps {
   content: StudioContent;
@@ -240,7 +241,7 @@ export function PricingSection({
     <section
       ref={sectionRef}
       aria-labelledby="pricing-title"
-      className="relative z-10 -mt-[100svh] h-[250svh] bg-transparent text-foreground"
+      className="pointer-events-none relative z-10 -mt-[100svh] h-[250svh] bg-transparent text-foreground"
     >
       <div
         id="pricing"
@@ -250,7 +251,7 @@ export function PricingSection({
 
       <div
         ref={stickyRef}
-        className="sticky top-0 flex h-svh min-h-[630px] flex-col overflow-hidden bg-transparent pt-[82px] pb-4 md:justify-between md:pt-20 md:pb-7"
+        className="pointer-events-none sticky top-0 flex h-svh min-h-[540px] flex-col overflow-hidden bg-transparent pt-[82px] pb-4 md:justify-between md:pt-20 md:pb-7"
       >
         {/* Desktop 1:1 Pixel SVG 3-Way Circuit connecting real Hub Bottom Ports -> Top Center Inlets of 3 Cards */}
         {wireLayout.w > 0 && wireLayout.h > 0 && (
@@ -353,7 +354,7 @@ export function PricingSection({
 
         {/* CENTER-UPPER HUB OVERLAY: Pixel-locked over the WebGL Logo at (50vw, 50vh - 14vh) / mobile (-16vh) */}
         <div
-          className="pointer-events-none absolute left-1/2 top-[calc(50%-16vh)] z-10 -translate-x-1/2 -translate-y-1/2 md:top-[calc(50%-14vh)]"
+          className="pointer-events-none absolute left-1/2 top-[34%] z-10 -translate-x-1/2 -translate-y-1/2 md:top-[36%]"
           style={{ opacity: hubT }}
         >
           {[1, 2].map((ringIdx) => (
@@ -376,7 +377,7 @@ export function PricingSection({
         </div>
 
         {/* DESKTOP: 3 Connected Pricing Cards */}
-        <div className="relative z-20 mx-auto hidden w-full max-w-[1160px] px-6 md:block lg:px-10">
+        <div className="pointer-events-none relative z-20 mx-auto hidden w-full max-w-[1160px] px-6 md:block lg:px-10">
           <div dir="ltr" className="grid grid-cols-3 items-stretch gap-5 lg:gap-6">
             {tiers.map((tier, idx) => (
               <div
@@ -395,7 +396,7 @@ export function PricingSection({
                   popularLabel={content.pricingSection.popularLabel}
                   onSelect={() => {
                     onSelectTier(tier.name);
-                    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+                    scrollToSection('#contact');
                   }}
                 />
               </div>
@@ -459,7 +460,7 @@ export function PricingSection({
                 compact
                 onSelect={() => {
                   onSelectTier(activeMobileTier.name);
-                  document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+                  scrollToSection('#contact');
                 }}
               />
             </div>

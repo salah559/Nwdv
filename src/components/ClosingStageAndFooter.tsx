@@ -2,6 +2,7 @@ import { MessageCircle, Moon, Sun } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { AccentTheme, Lang, StudioContent } from '../data/novawebData';
 import { NOVAWEB_CONTACT } from '../data/novawebData';
+import { scrollToSection } from '../utils/scrollToSection';
 import { NovawebLogo } from './NovawebLogo';
 import { ScrollReveal } from './ScrollReveal';
 
@@ -55,9 +56,9 @@ export function ClosingStageAndFooter({
         id="get-started"
         ref={stageRef}
         aria-labelledby="closing-cta-title"
-        className="relative -mt-[100svh] h-[200svh] bg-transparent text-foreground"
+        className="pointer-events-none relative -mt-[100svh] h-[200svh] bg-transparent text-foreground"
       >
-        <div className="sticky top-0 h-svh min-h-[560px] overflow-hidden">
+        <div className="pointer-events-none sticky top-0 h-svh min-h-[560px] overflow-hidden">
           <div
             className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-svh min-h-[560px] flex-col items-center justify-start px-5 pt-20 text-center transition-transform duration-300 sm:pt-28"
             style={{
@@ -92,6 +93,10 @@ export function ClosingStageAndFooter({
               </a>
               <a
                 href="#contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection('#contact');
+                }}
                 className="inline-flex h-11 items-center justify-center rounded-full border border-border bg-card/95 px-5 text-sm font-medium text-foreground whitespace-nowrap transition-colors hover:bg-muted sm:h-12 sm:px-6 sm:text-[15px]"
               >
                 {content.closingStage.briefCta}
@@ -109,6 +114,10 @@ export function ClosingStageAndFooter({
             <div>
               <a
                 href="#top"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection('#top');
+                }}
                 className="inline-flex items-center gap-2.5 text-[18px] font-semibold tracking-[-0.03em] text-foreground"
               >
                 <NovawebLogo className="size-6" />
@@ -124,22 +133,50 @@ export function ClosingStageAndFooter({
                 <p className="text-sm font-medium text-foreground">{content.footer.colAgency}</p>
                 <ul className="mt-4 flex flex-col gap-3 text-[14px] text-muted-foreground">
                   <li>
-                    <a href="#projects" className="hover:text-foreground transition-colors">
+                    <a
+                      href="#projects"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        scrollToSection('#projects');
+                      }}
+                      className="hover:text-foreground transition-colors"
+                    >
                       {content.nav.projects}
                     </a>
                   </li>
                   <li>
-                    <a href="#process" className="hover:text-foreground transition-colors">
+                    <a
+                      href="#process"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        scrollToSection('#process');
+                      }}
+                      className="hover:text-foreground transition-colors"
+                    >
                       {content.nav.services}
                     </a>
                   </li>
                   <li>
-                    <a href="#pricing" className="hover:text-foreground transition-colors">
+                    <a
+                      href="#pricing"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        scrollToSection('#pricing');
+                      }}
+                      className="hover:text-foreground transition-colors"
+                    >
                       {content.nav.pricing}
                     </a>
                   </li>
                   <li>
-                    <a href="#faq" className="hover:text-foreground transition-colors">
+                    <a
+                      href="#faq"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        scrollToSection('#faq');
+                      }}
+                      className="hover:text-foreground transition-colors"
+                    >
                       {content.nav.faq}
                     </a>
                   </li>
@@ -151,7 +188,14 @@ export function ClosingStageAndFooter({
                 <ul className="mt-4 flex flex-col gap-3 text-[14px] text-muted-foreground">
                   {content.processSection.steps.map((s) => (
                     <li key={s.num}>
-                      <a href="#process" className="hover:text-foreground transition-colors">
+                      <a
+                        href="#process"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          scrollToSection('#process');
+                        }}
+                        className="hover:text-foreground transition-colors"
+                      >
                         {s.title}
                       </a>
                     </li>
