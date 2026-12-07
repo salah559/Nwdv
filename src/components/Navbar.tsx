@@ -64,24 +64,37 @@ export function Navbar({
     >
       <CardNav
         logo={
-          <span className="relative inline-grid place-items-center h-7 min-w-[96px] overflow-hidden">
+          <span
+            dir="ltr"
+            className="inline-flex items-center justify-center font-bold tracking-tight select-none h-7"
+          >
             <span
-              className={`col-start-1 row-start-1 inline-flex items-center justify-center transition-all duration-700 ease-out ${
-                showLogoMark
-                  ? 'opacity-0 scale-75 blur-[4px]'
-                  : 'opacity-100 scale-100 blur-0'
+              className={`inline-block transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                showLogoMark ? 'translate-x-[3px] scale-110' : 'translate-x-0 scale-100'
               }`}
             >
-              {content.brand}
+              N
             </span>
             <span
-              className={`col-start-1 row-start-1 inline-flex items-center justify-center transition-all duration-700 ease-out ${
-                showLogoMark
-                  ? 'opacity-100 scale-100 blur-0'
-                  : 'opacity-0 scale-75 blur-[4px]'
+              className={`inline-block overflow-hidden whitespace-nowrap transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                showLogoMark ? 'max-w-0 opacity-0 scale-x-0' : 'max-w-[36px] opacity-100 scale-x-100'
               }`}
             >
-              <NovawebLogo className="size-7 shrink-0" />
+              OVA
+            </span>
+            <span
+              className={`inline-block transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                showLogoMark ? '-translate-x-[3px] scale-110' : 'translate-x-0 scale-100'
+              }`}
+            >
+              W
+            </span>
+            <span
+              className={`inline-block overflow-hidden whitespace-nowrap transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                showLogoMark ? 'max-w-0 opacity-0 scale-x-0' : 'max-w-[26px] opacity-100 scale-x-100'
+              }`}
+            >
+              EB
             </span>
           </span>
         }
