@@ -155,7 +155,7 @@ export function HeroStage({
 
           {/* Clean CTA revealed once the screen + Novaweb logo fill the viewport */}
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-8 z-10 flex justify-center transition-all duration-300 sm:bottom-12"
+            className="pointer-events-none absolute inset-x-0 bottom-14 z-10 flex justify-center transition-all duration-300 sm:bottom-12"
             style={{
               opacity: scrollState.zoomActionOpacity,
               transform: `translate3d(0, ${(1 - scrollState.zoomActionOpacity) * 14}px, 0)`,

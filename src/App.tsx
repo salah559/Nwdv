@@ -5,9 +5,11 @@ import { HeroStage } from './components/HeroStage';
 import { Navbar } from './components/Navbar';
 import { PricingSection } from './components/PricingSection';
 import { ProcessSection } from './components/ProcessSection';
+import { ProjectModal } from './components/ProjectModal';
 import { ProjectWindows } from './components/ProjectWindows';
+import { type ActiveSectionId, SectionProgressRail } from './components/SectionProgressRail';
 import type { LogoJourneyPose } from './components/three/StudioMonolithStage';
-import type { AccentTheme, Lang } from './data/novawebData';
+import type { AccentTheme, Lang, ProjectCaseStudy } from './data/novawebData';
 import { STUDIO_TRANSLATIONS } from './data/novawebData';
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -28,6 +30,8 @@ export default function App() {
   const [isDark, setIsDark] = useState(false);
   const [accent] = useState<AccentTheme>('jade');
   const [selectedPackage, setSelectedPackage] = useState('');
+  const [activeProject, setActiveProject] = useState<ProjectCaseStudy | null>(null);
+  const [activeSection, setActiveSection] = useState<ActiveSectionId>('top');
   const [inFullscreenScreen, setInFullscreenScreen] = useState(false);
   const [isStageActive, setIsStageActive] = useState(true);
   const [isClosingActive, setIsClosingActive] = useState(false);
@@ -58,44 +62,40 @@ export default function App() {
       setIsStageActive((prev) => (prev === nextStageActive ? prev : nextStageActive));
       setIsClosingActive((prev) => (prev === nextClosingActive ? prev : nextClosingActive));
 
-      // Exact C0-continuous Hub Pose waypoints (zero obstruction across all sections)
+      // Unified C0-continuous Hub Pose waypoints
+      // On mobile (< md), the WebGL NW Logo anchors cleanly at 19% top crown across all 5 stages
       const centerPose: LogoJourneyPose = { xVw: 0, yVh: 0, scaleFactor: 1, rotDeg: 0 };
-      const projectsCore: LogoJourneyPose = {
-        xVw: 0,
-        yVh: isDesktop ? 0 : -16,
-        scaleFactor: isDesktop ? 1 : 0.84,
-        rotDeg: 0,
-      };
-      const procCore: LogoJourneyPose = {
-        xVw: 0,
-        yVh: isDesktop ? 0 : -22,
-        scaleFactor: isDesktop ? 0.88 : 0.74,
-        rotDeg: 0,
-      };
-      const pricingCore: LogoJourneyPose = {
-        xVw: 0,
-        yVh: isDesktop ? -14 : -16,
-        scaleFactor: isDesktop ? 0.8 : 0.8,
-        rotDeg: 0,
-      };
-      const faqCore: LogoJourneyPose = {
-        xVw: 0,
-        yVh: isDesktop ? 2 : -18,
-        scaleFactor: isDesktop ? 0.8 : 0.78,
-        rotDeg: 0,
-      };
-      const contactCore: LogoJourneyPose = {
-        xVw: 0,
-        yVh: -17,
-        scaleFactor: isDesktop ? 0.78 : 0.78,
-        rotDeg: 0,
-      };
+      const mobileCrownPose: LogoJourneyPose = { xVw: 0, yVh: -31, scaleFactor: 0.78, rotDeg: 0 };
+
+      const projectsCore: LogoJourneyPose = isDesktop
+        ? { xVw: 0, yVh: 0, scaleFactor: 1, rotDeg: 0 }
+        : mobileCrownPose;
+      const procCore: LogoJourneyPose = isDesktop
+        ? { xVw: 0, yVh: 0, scaleFactor: 0.88, rotDeg: 0 }
+        : mobileCrownPose;
+      const pricingCore: LogoJourneyPose = isDesktop
+        ? { xVw: 0, yVh: -14, scaleFactor: 0.8, rotDeg: 0 }
+        : mobileCrownPose;
+      const faqCore: LogoJourneyPose = isDesktop
+        ? { xVw: 0, yVh: 2, scaleFactor: 0.8, rotDeg: 0 }
+        : mobileCrownPose;
+      const contactCore: LogoJourneyPose = isDesktop
+        ? { xVw: 0, yVh: -17, scaleFactor: 0.78, rotDeg: 0 }
+        : mobileCrownPose;
 
       const pHub = hubProgressRef.current;
       const pProc = processProgressRef.current;
       const pPrice = pricingProgressRef.current;
       const pFaq = faqProgressRef.current;
       const pCont = contactProgressRef.current;
+
+      let nextSection: ActiveSectionId = 'top';
+      if (pCont > 0.08) nextSection = 'contact';
+      else if (pFaq > 0.08) nextSection = 'faq';
+      else if (pPrice > 0.08) nextSection = 'pricing';
+      else if (pProc > 0.08) nextSection = 'process';
+      else if (pHub > 0.08) nextSection = 'projects';
+      setActiveSection((prev) => (prev === nextSection ? prev : nextSection));
 
       let pose: LogoJourneyPose = centerPose;
 
@@ -153,6 +153,12 @@ export default function App() {
         inFullscreenScreen={inFullscreenScreen}
       />
 
+      <SectionProgressRail
+        content={content}
+        activeSection={activeSection}
+        visible={inFullscreenScreen && isStageActive && !isClosingActive}
+      />
+
       <main id="main-content">
         <HeroStage
           content={content}
@@ -168,7 +174,11 @@ export default function App() {
         />
 
         {/* 1. Projects Hub radiating directly around the WebGL Laptop NW Logo */}
-        <ProjectWindows content={content} hubProgressRef={hubProgressRef} />
+        <ProjectWindows
+          content={content}
+          hubProgressRef={hubProgressRef}
+          onOpenProject={setActiveProject}
+        />
 
         {/* 2. What We Do Isometric Stack radiating from the Centered Unobstructed WebGL Logo Core */}
         <ProcessSection content={content} processProgressRef={processProgressRef} />
@@ -202,6 +212,13 @@ export default function App() {
           closingProgressRef={closingProgressRef}
         />
       </main>
+
+      <ProjectModal
+        project={activeProject}
+        content={content}
+        lang={lang}
+        onClose={() => setActiveProject(null)}
+      />
     </div>
   );
 }

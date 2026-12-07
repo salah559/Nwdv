@@ -307,9 +307,9 @@ export function PricingSection({
           </svg>
         )}
 
-        {/* Top Editorial Row */}
+        {/* Desktop Editorial Row */}
         <div
-          className="relative z-20 mx-auto w-full max-w-[1180px] px-5 sm:px-8 lg:px-10"
+          className="relative z-20 mx-auto hidden w-full max-w-[1180px] px-5 md:block sm:px-8 lg:px-10"
           style={{
             opacity: headerT,
             transform: `translate3d(0, ${((1 - headerT) * -16).toFixed(1)}px, 0)`,
@@ -352,9 +352,9 @@ export function PricingSection({
           </div>
         </div>
 
-        {/* CENTER-UPPER HUB OVERLAY: Pixel-locked over the WebGL Logo at (50vw, 50vh - 14vh) / mobile (-16vh) */}
+        {/* DESKTOP HUB OVERLAY: Pixel-locked over WebGL Logo at (50vw, 36vh) */}
         <div
-          className="pointer-events-none absolute left-1/2 top-[34%] z-10 -translate-x-1/2 -translate-y-1/2 md:top-[36%]"
+          className="pointer-events-none absolute left-1/2 top-[36%] z-10 hidden -translate-x-1/2 -translate-y-1/2 md:block"
           style={{ opacity: hubT }}
         >
           {[1, 2].map((ringIdx) => (
@@ -372,7 +372,7 @@ export function PricingSection({
           ))}
           <div
             ref={hubBoxRef}
-            className="relative size-[68px] rounded-[18px] border border-accent/55 bg-transparent shadow-[0_0_38px_-6px_color-mix(in_srgb,var(--accent)_44%,transparent)] md:size-[78px]"
+            className="relative size-[78px] rounded-[18px] border border-accent/55 bg-transparent shadow-[0_0_38px_-6px_color-mix(in_srgb,var(--accent)_44%,transparent)]"
           />
         </div>
 
@@ -411,60 +411,109 @@ export function PricingSection({
           </p>
         </div>
 
-        {/* MOBILE: Anchored directly to bottom port of the 34% Hub Box */}
-        <div className="pointer-events-none absolute inset-x-0 top-[calc(34%+34px)] bottom-3 z-20 mx-auto flex w-full max-w-[400px] flex-col px-4 md:hidden">
-          <svg viewBox="0 0 320 26" aria-hidden="true" className="mx-auto block h-6 w-full shrink-0 overflow-visible">
-            <path
-              d="M 160 0 L 160 24"
-              fill="none"
-              stroke="var(--accent)"
-              strokeWidth="1.75"
-              pathLength={1}
-              strokeDasharray="1"
-              strokeDashoffset={1 - centerBranchT}
-            />
-            <circle cx="160" cy="24" r="2.6" fill="var(--accent)" opacity={centerBranchT > 0.85 ? 1 : 0} />
-          </svg>
-
+        {/* DEDICATED MOBILE (< md): Unified 19% Hub Crown + Centered Pricing Deck */}
+        <div className="pointer-events-none absolute inset-0 z-20 md:hidden">
           <div
-            className="mb-2 grid grid-cols-3 gap-1 rounded-xl bg-muted/95 p-1"
-            style={{
-              opacity: centerCardT,
-              pointerEvents: centerCardT > 0.35 ? 'auto' : 'none',
-            }}
+            className="pointer-events-none absolute left-1/2 top-[19%] z-10 -translate-x-1/2 -translate-y-1/2"
+            style={{ opacity: hubT }}
           >
-            {tiers.map((t, idx) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setMobileTierIdx(idx)}
-                className={`h-8 truncate rounded-lg px-2 text-xs font-medium transition-colors ${
-                  mobileTierIdx === idx
-                    ? 'bg-card text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {t.name}
-              </button>
-            ))}
+            <span
+              aria-hidden="true"
+              className="absolute left-1/2 top-1/2 h-px w-[220px] -translate-x-1/2 -translate-y-1/2 bg-linear-to-r from-transparent via-accent/45 to-transparent"
+            />
+            <span
+              aria-hidden="true"
+              style={{ width: '70px', height: '70px', opacity: hubT * 0.28 }}
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[18px] border border-accent/65"
+            />
+            <div className="relative size-[56px] rounded-[15px] border border-accent/55 bg-transparent shadow-[0_0_28px_-6px_color-mix(in_srgb,var(--accent)_44%,transparent)]" />
           </div>
 
-          {activeMobileTier && (
-            <div className="min-h-0 flex-1">
-              <ConnectedPricingCard
-                tier={activeMobileTier}
-                idx={mobileTierIdx}
-                revealT={centerCardT}
-                customScope={customScope}
-                popularLabel={content.pricingSection.popularLabel}
-                compact
-                onSelect={() => {
-                  onSelectTier(activeMobileTier.name);
-                  scrollToSection('#contact');
-                }}
+          <div className="absolute inset-x-0 top-[calc(19%+28px)] bottom-12 mx-auto flex w-full max-w-[410px] flex-col items-center px-4">
+            <svg viewBox="0 0 120 22" aria-hidden="true" className="h-[18px] w-24 shrink-0 overflow-visible">
+              <path
+                d="M 60 0 L 60 20"
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="1.75"
+                pathLength={1}
+                strokeDasharray="1"
+                strokeDashoffset={1 - centerBranchT}
               />
+              <circle cx="60" cy="20" r="2.6" fill="var(--accent)" opacity={centerBranchT > 0.75 ? 1 : 0} />
+            </svg>
+
+            <h2
+              className="text-center text-[17px] font-semibold tracking-tight text-foreground"
+              style={{ opacity: headerT }}
+            >
+              {content.pricingSection.heading}
+            </h2>
+
+            {/* Scope Toggle + 3-Tier Switcher */}
+            <div
+              className="mt-2 flex w-full flex-col gap-1.5"
+              style={{
+                opacity: centerCardT,
+                pointerEvents: centerCardT > 0.35 ? 'auto' : 'none',
+              }}
+            >
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted/95 p-1" role="group" aria-label="Package scope view">
+                <button
+                  type="button"
+                  onClick={() => setCustomScope(false)}
+                  className={`h-7 truncate rounded-lg px-2 text-[11px] font-medium transition-colors ${
+                    !customScope ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {content.pricingSection.toggleStandard}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCustomScope(true)}
+                  className={`h-7 truncate rounded-lg px-2 text-[11px] font-medium transition-colors ${
+                    customScope ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {content.pricingSection.toggleCustom}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted/95 p-1">
+                {tiers.map((t, idx) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setMobileTierIdx(idx)}
+                    className={`h-8 truncate rounded-lg px-2 text-xs font-medium transition-colors ${
+                      mobileTierIdx === idx
+                        ? 'bg-card text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {t.name}
+                  </button>
+                ))}
+              </div>
             </div>
-          )}
+
+            {activeMobileTier && (
+              <div className="mt-2 min-h-0 w-full flex-1 overflow-y-auto">
+                <ConnectedPricingCard
+                  tier={activeMobileTier}
+                  idx={mobileTierIdx}
+                  revealT={centerCardT}
+                  customScope={customScope}
+                  popularLabel={content.pricingSection.popularLabel}
+                  compact
+                  onSelect={() => {
+                    onSelectTier(activeMobileTier.name);
+                    scrollToSection('#contact');
+                  }}
+                />
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>

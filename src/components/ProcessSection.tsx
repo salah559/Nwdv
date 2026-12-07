@@ -552,21 +552,28 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
           </div>
         </div>
 
-        {/* Mobile Vertical Layout: Clear Header -> 28% Hub Core -> Anchored Conduit -> Isometric Stack -> Compact Stepper */}
+        {/* DEDICATED MOBILE (< md): Unified 19% Hub Crown + Interactive Stacked Service Layers */}
         <div className="pointer-events-none absolute inset-0 z-20 md:hidden">
           <div
-            className="mx-auto w-full max-w-[420px] px-5 pt-[82px]"
-            style={{ opacity: copyRevealT }}
+            className="pointer-events-none absolute left-1/2 top-[19%] z-10 -translate-x-1/2 -translate-y-1/2"
+            style={{ opacity: hubFrameT }}
           >
-            <h2 className="text-[17px] font-medium leading-tight tracking-tight text-foreground">
-              {content.processSection.heading}
-            </h2>
+            <span
+              aria-hidden="true"
+              className="absolute left-1/2 top-1/2 h-px w-[220px] -translate-x-1/2 -translate-y-1/2 bg-linear-to-r from-transparent via-accent/45 to-transparent"
+            />
+            <span
+              aria-hidden="true"
+              style={{ width: '70px', height: '70px', opacity: hubFrameT * 0.28 }}
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[18px] border border-accent/65"
+            />
+            <div className="relative size-[56px] rounded-[15px] border border-accent/55 bg-transparent shadow-[0_0_28px_-6px_color-mix(in_srgb,var(--accent)_44%,transparent)]" />
           </div>
 
-          <div className="absolute inset-x-0 top-[calc(28%+31px)] bottom-3 mx-auto flex w-full max-w-[400px] flex-col items-center px-5">
-            <svg viewBox="0 0 320 24" aria-hidden="true" className="mx-auto block h-5 w-full shrink-0 overflow-visible">
+          <div className="absolute inset-x-0 top-[calc(19%+28px)] bottom-12 mx-auto flex w-full max-w-[410px] flex-col items-center px-4">
+            <svg viewBox="0 0 120 22" aria-hidden="true" className="h-[18px] w-24 shrink-0 overflow-visible">
               <path
-                d="M 160 0 L 160 22"
+                d="M 60 0 L 60 20"
                 fill="none"
                 stroke="var(--accent)"
                 strokeWidth="1.75"
@@ -574,50 +581,98 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                 strokeDasharray="1"
                 strokeDashoffset={1 - conduitT}
               />
-              <circle cx="160" cy="22" r="2.6" fill="var(--accent)" opacity={conduitT > 0.85 ? 1 : 0} />
+              <circle cx="60" cy="20" r="2.6" fill="var(--accent)" opacity={conduitT > 0.75 ? 1 : 0} />
             </svg>
 
-            {renderIsometricStack(true)}
+            <h2
+              className="text-center text-[17px] font-semibold tracking-tight text-foreground"
+              style={{ opacity: copyRevealT }}
+            >
+              {content.processSection.heading}
+            </h2>
 
+            {/* Mobile Step Switcher Pills */}
             <div
-              className="mt-1.5 w-full space-y-2"
+              className="mt-2.5 grid w-full grid-cols-3 gap-1 rounded-xl bg-muted/95 p-1"
               style={{ opacity: copyRevealT, pointerEvents: copyRevealT > 0.35 ? 'auto' : 'none' }}
             >
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted/95 p-1">
-                {steps.map((s, idx) => (
+              {steps.map((s, idx) => (
+                <button
+                  key={s.num}
+                  type="button"
+                  onClick={() => scrollToStep(idx)}
+                  className={`h-8 truncate rounded-lg px-2 font-mono text-xs font-medium transition-colors ${
+                    activeStep === idx
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  0{idx + 1} · {s.title.split('(')[0].trim().split(' ')[0]}
+                </button>
+              ))}
+            </div>
+
+            {/* Mobile Stacked Layer Cascade: 3 full-width portrait cards fanning smoothly */}
+            <div
+              className="mt-3 flex min-h-0 w-full flex-1 flex-col justify-center gap-2"
+              style={{
+                opacity: materializeT,
+                pointerEvents: copyRevealT > 0.35 ? 'auto' : 'none',
+              }}
+            >
+              {steps.map((step, idx) => {
+                const isActive = activeStep === idx;
+                const StepIcon = PROCESS_ICONS[idx % PROCESS_ICONS.length];
+                const offset = (idx - activeStep) * (6 + expandT * 4);
+                return (
                   <button
-                    key={s.num}
+                    key={step.num}
                     type="button"
                     onClick={() => scrollToStep(idx)}
-                    className={`h-8 truncate rounded-lg px-2 font-mono text-xs font-medium transition-colors ${
-                      activeStep === idx
-                        ? 'bg-card text-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
+                    style={{
+                      transform: `translate3d(0, ${offset.toFixed(1)}px, 0) scale(${isActive ? 1 : 0.96})`,
+                    }}
+                    className={`relative w-full overflow-hidden rounded-[18px] border p-3 text-start transition-all duration-300 ${
+                      isActive
+                        ? 'border-accent/65 bg-card shadow-[0_0_28px_-8px_color-mix(in_srgb,var(--accent)_42%,transparent),0_12px_28px_-18px_rgb(0_0_0/0.35)]'
+                        : 'border-foreground/[0.08] bg-card/70 opacity-60 hover:opacity-90'
                     }`}
                   >
-                    0{idx + 1}
-                  </button>
-                ))}
-              </div>
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold tabular-nums ${
+                            isActive
+                              ? 'bg-accent text-accent-foreground'
+                              : 'border border-foreground/15 bg-muted text-muted-foreground'
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <h3 className="truncate text-[13.5px] font-semibold tracking-tight text-foreground">
+                          {step.title}
+                        </h3>
+                      </div>
 
-              {steps[activeStep] && (
-                <div className="rounded-[16px] border border-accent/40 bg-card p-3 shadow-sm">
-                  <div className="flex items-center gap-2">
-                    <HugeiconsIcon
-                      icon={PROCESS_ICONS[activeStep % PROCESS_ICONS.length]}
-                      size={15}
-                      strokeWidth={2}
-                      className="text-accent-ink shrink-0"
-                    />
-                    <h3 className="truncate text-xs font-semibold text-foreground">
-                      {steps[activeStep].title}
-                    </h3>
-                  </div>
-                  <p className="mt-1 line-clamp-2 text-[11.5px] leading-snug text-muted-foreground">
-                    {steps[activeStep].desc}
-                  </p>
-                </div>
-              )}
+                      <span
+                        className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg border ${
+                          isActive
+                            ? 'border-accent/45 bg-accent-soft text-accent-ink'
+                            : 'border-border bg-muted text-muted-foreground'
+                        }`}
+                      >
+                        <HugeiconsIcon icon={StepIcon} size={14} strokeWidth={2} />
+                      </span>
+                    </div>
+
+                    {isActive && (
+                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                        {step.desc}
+                      </p>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

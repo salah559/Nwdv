@@ -7,6 +7,7 @@ export interface ProjectCaseStudy {
   category: string;
   description: string;
   image: string;
+  gallery: string[];
   liveUrl: string;
   domainLabel: string;
   year: string;
@@ -186,6 +187,12 @@ export const STUDIO_TRANSLATIONS: Record<Lang, StudioContent> = {
           category: 'موقع شركة (Company Website)',
           description: 'شركة جزائرية متخصصة في الاستيراد والتصدير — بوابة مؤسسية لعرض الخدمات التجارية والتواصل الدولي.',
           image: '/projects/nilvia.png',
+          gallery: [
+            '/projects/nilvia.png',
+            '/projects/nilvia-1.png',
+            '/projects/nilvia-2.png',
+            '/projects/nilvia-3.png',
+          ],
           liveUrl: 'https://nilvialilmokayathaelalami.dz',
           domainLabel: 'nilvialilmokayathaelalami.dz',
           year: '2026',
@@ -202,6 +209,12 @@ export const STUDIO_TRANSLATIONS: Record<Lang, StudioContent> = {
           category: 'موقع صناعي وتجاري (Industrial B2B)',
           description: 'مصنع جزائري متخصص في صناعة وتسويق المواد اللاصقة عالية الأداء للمحترفين والحرفيين منذ 2018.',
           image: '/projects/ambadhesifs.png',
+          gallery: [
+            '/projects/ambadhesifs.png',
+            '/projects/ambadhesifs-1.png',
+            '/projects/ambadhesifs-2.png',
+            '/projects/ambadhesifs-3.png',
+          ],
           liveUrl: 'https://www.ambadhesifs.com/',
           domainLabel: 'ambadhesifs.com',
           year: '2026',
@@ -218,6 +231,12 @@ export const STUDIO_TRANSLATIONS: Record<Lang, StudioContent> = {
           category: 'موقع ثقافي (Culture Website)',
           description: 'منصة ثقافية جزائرية تبرز الفن والتراث الثقافي بهوية بصرية أنيقة وتجربة استكشاف سلسة.',
           image: '/projects/lakasbarts.png',
+          gallery: [
+            '/projects/lakasbarts.png',
+            '/projects/lakasbarts-1.png',
+            '/projects/lakasbarts-2.png',
+            '/projects/lakasbarts-3.png',
+          ],
           liveUrl: 'https://lakasbarts.com/index.html',
           domainLabel: 'lakasbarts.com',
           year: '2026',
@@ -419,6 +438,12 @@ export const STUDIO_TRANSLATIONS: Record<Lang, StudioContent> = {
           category: 'Company Website',
           description: 'Import and export Algerian company — corporate website built for international trade visibility.',
           image: '/projects/nilvia.png',
+          gallery: [
+            '/projects/nilvia.png',
+            '/projects/nilvia-1.png',
+            '/projects/nilvia-2.png',
+            '/projects/nilvia-3.png',
+          ],
           liveUrl: 'https://nilvialilmokayathaelalami.dz',
           domainLabel: 'nilvialilmokayathaelalami.dz',
           year: '2026',
@@ -435,6 +460,12 @@ export const STUDIO_TRANSLATIONS: Record<Lang, StudioContent> = {
           category: 'Industrial Showcase',
           description: 'Algerian adhesive manufacturer since 2018 — showcasing Gluesta high-performance industrial and retail glue lines.',
           image: '/projects/ambadhesifs.png',
+          gallery: [
+            '/projects/ambadhesifs.png',
+            '/projects/ambadhesifs-1.png',
+            '/projects/ambadhesifs-2.png',
+            '/projects/ambadhesifs-3.png',
+          ],
           liveUrl: 'https://www.ambadhesifs.com/',
           domainLabel: 'ambadhesifs.com',
           year: '2026',
@@ -451,6 +482,12 @@ export const STUDIO_TRANSLATIONS: Record<Lang, StudioContent> = {
           category: 'Culture Website',
           description: 'Algerian culture website highlighting art, heritage, and creative exhibitions.',
           image: '/projects/lakasbarts.png',
+          gallery: [
+            '/projects/lakasbarts.png',
+            '/projects/lakasbarts-1.png',
+            '/projects/lakasbarts-2.png',
+            '/projects/lakasbarts-3.png',
+          ],
           liveUrl: 'https://lakasbarts.com/index.html',
           domainLabel: 'lakasbarts.com',
           year: '2026',
@@ -651,6 +688,12 @@ export const STUDIO_TRANSLATIONS: Record<Lang, StudioContent> = {
           category: 'Site Entreprise',
           description: 'Entreprise algérienne d’import-export — site institutionnel pour le commerce international.',
           image: '/projects/nilvia.png',
+          gallery: [
+            '/projects/nilvia.png',
+            '/projects/nilvia-1.png',
+            '/projects/nilvia-2.png',
+            '/projects/nilvia-3.png',
+          ],
           liveUrl: 'https://nilvialilmokayathaelalami.dz',
           domainLabel: 'nilvialilmokayathaelalami.dz',
           year: '2026',
@@ -667,6 +710,12 @@ export const STUDIO_TRANSLATIONS: Record<Lang, StudioContent> = {
           category: 'Site Industriel',
           description: 'Fabricant algérien d’adhésifs depuis 2018 — vitrine trilingue présentant les gammes industrielles Gluesta.',
           image: '/projects/ambadhesifs.png',
+          gallery: [
+            '/projects/ambadhesifs.png',
+            '/projects/ambadhesifs-1.png',
+            '/projects/ambadhesifs-2.png',
+            '/projects/ambadhesifs-3.png',
+          ],
           liveUrl: 'https://www.ambadhesifs.com/',
           domainLabel: 'ambadhesifs.com',
           year: '2026',
@@ -683,6 +732,12 @@ export const STUDIO_TRANSLATIONS: Record<Lang, StudioContent> = {
           category: 'Site Culturel',
           description: 'Site culturel algérien dédié aux arts, au patrimoine et aux expositions.',
           image: '/projects/lakasbarts.png',
+          gallery: [
+            '/projects/lakasbarts.png',
+            '/projects/lakasbarts-1.png',
+            '/projects/lakasbarts-2.png',
+            '/projects/lakasbarts-3.png',
+          ],
           liveUrl: 'https://lakasbarts.com/index.html',
           domainLabel: 'lakasbarts.com',
           year: '2026',

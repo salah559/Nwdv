@@ -59,6 +59,7 @@ export interface CardNavProps {
   onOpenChange?: (open: boolean) => void;
   linkComponent?: ElementType;
   onLinkClick?: (link: CardNavLink, item: CardNavItem, event: ReactMouseEvent<HTMLElement>) => void;
+  onLogoClick?: (event: ReactMouseEvent<HTMLElement>) => void;
   ariaLabel?: string;
   controls?: ReactNode;
   className?: string;
@@ -215,6 +216,7 @@ const CardNav = ({
   onOpenChange,
   linkComponent: LinkComponentProp = 'a',
   onLinkClick,
+  onLogoClick,
   ariaLabel = 'Main',
   controls,
   className = '',
@@ -526,7 +528,12 @@ const CardNav = ({
           </button>
 
           {logo && (
-            <LinkComponent href={logoHref} className={LOGO} aria-label={logoAlt}>
+            <LinkComponent
+              href={logoHref}
+              onClick={onLogoClick}
+              className={LOGO}
+              aria-label={logoAlt}
+            >
               {typeof logo === 'string' ? <img src={logo} alt="" draggable={false} /> : logo}
             </LinkComponent>
           )}

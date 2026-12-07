@@ -284,6 +284,10 @@ export function Navbar({
             logo={<HeaderRibbonMorphLogo isDark={isDark} />}
             logoAlt={content.brand}
             logoHref="#top"
+            onLogoClick={(event) => {
+              event.preventDefault();
+              scrollToSection('#top');
+            }}
             items={items}
             cta={{
               label: content.nav.cta,
