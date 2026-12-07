@@ -57,12 +57,12 @@ export function Navbar({
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300 ${
+      className={`fixed inset-x-0 top-0 z-50 border-b transition-all duration-300 ${
         inFullscreenScreen
           ? isDark
-            ? 'border-white/10 bg-[#070a09]/92'
-            : 'border-foreground/[0.08] bg-white/92'
-          : 'border-foreground/[0.08] bg-background/95'
+            ? 'translate-y-0 opacity-100 border-white/10 bg-[#070a09]/92'
+            : 'translate-y-0 opacity-100 border-foreground/[0.08] bg-white/92'
+          : '-translate-y-full opacity-0 pointer-events-none border-foreground/[0.08] bg-background/95'
       }`}
     >
       <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-8 px-5 sm:px-8 lg:px-10">
