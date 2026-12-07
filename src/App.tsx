@@ -4,7 +4,7 @@ import { FaqAndContactSection } from './components/FaqAndContactSection';
 import { HeroStage } from './components/HeroStage';
 import { Navbar } from './components/Navbar';
 import { PricingSection } from './components/PricingSection';
-import { CenterFlowProjects } from './components/CenterFlowProjects';
+import { ProjectWindows } from './components/ProjectWindows';
 import { ScrollReveal } from './components/ScrollReveal';
 import type { AccentTheme, Lang } from './data/novawebData';
 import { STUDIO_TRANSLATIONS } from './data/novawebData';
@@ -72,9 +72,19 @@ export default function App() {
           onFullscreenScreenChange={setInFullscreenScreen}
         />
 
-        {/* Solid Content Layer */}
-        <div className="relative z-10 bg-background text-foreground transition-colors duration-300">
-          <CenterFlowProjects content={content} lang={lang} />
+        {/* Translucent Content Layer keeping White (Day) or Black (Night) Background + Novaweb Logo visible behind the site */}
+        <div
+          className={`relative z-10 text-foreground transition-colors duration-300 ${
+            isDark ? 'bg-[#070a09]/60' : 'bg-white/64'
+          }`}
+        >
+          <ProjectWindows
+            content={content}
+            lang={lang}
+            onSelectProjectForBrief={(projectTitle) =>
+              setSelectedPackage(`${content.pricingSection.tiers[1]?.name ?? 'Store Website'} — ${projectTitle}`)
+            }
+          />
 
           {/* Editorial Sticky-Split 3-Pillar Services Section */}
           <section id="process" aria-labelledby="process-title" className="scroll-mt-24 pb-24 sm:pb-36">
