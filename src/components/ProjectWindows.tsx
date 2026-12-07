@@ -147,22 +147,22 @@ export function ProjectWindows({ content, lang }: ProjectWindowsProps) {
       title: 'Ambadhesifs — Industrial',
       subtitle: 'ambadhesifs.com',
       link: 'https://www.ambadhesifs.com/',
-      thumbnail: '/projects/prodeals.png',
+      thumbnail: '/projects/ambadhesifs-1.png',
       objectPosition: 'object-top',
     },
     {
       title: 'Ambadhesifs — Solutions',
       subtitle: 'ambadhesifs.com',
       link: 'https://www.ambadhesifs.com/',
-      thumbnail: '/projects/prodeals.png',
+      thumbnail: '/projects/ambadhesifs-2.png',
       objectPosition: 'object-center',
     },
     {
       title: 'Ambadhesifs — Catalog',
       subtitle: 'ambadhesifs.com',
       link: 'https://www.ambadhesifs.com/',
-      thumbnail: '/projects/prodeals.png',
-      objectPosition: 'object-bottom',
+      thumbnail: '/projects/ambadhesifs-3.png',
+      objectPosition: 'object-top',
     },
   ];
 
