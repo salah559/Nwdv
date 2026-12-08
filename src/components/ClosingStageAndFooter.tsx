@@ -146,10 +146,10 @@ export function ClosingStageAndFooter({
                   </li>
                   <li>
                     <a
-                      href="#process"
+                      href="#services"
                       onClick={(e) => {
                         e.preventDefault();
-                        scrollToSection('#process');
+                        scrollToSection('#services');
                       }}
                       className="hover:text-foreground transition-colors"
                     >
@@ -189,10 +189,10 @@ export function ClosingStageAndFooter({
                   {content.processSection.steps.map((s) => (
                     <li key={s.num}>
                       <a
-                        href="#process"
+                        href="#services"
                         onClick={(e) => {
                           e.preventDefault();
-                          scrollToSection('#process');
+                          scrollToSection('#services');
                         }}
                         className="hover:text-foreground transition-colors"
                       >

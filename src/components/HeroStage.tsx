@@ -88,11 +88,11 @@ export function HeroStage({
       window.removeEventListener('scroll', updateScroll);
       window.removeEventListener('resize', updateScroll);
     };
-  }, []);
+  }, [hubProgressRef]);
 
   return (
     <>
-      {/* Fixed full-viewport 3D stage active only during Hero (#top) and Closing (#get-started) — never as a sitewide background */}
+      {/* Fixed full-viewport 3D stage active only during Hero (#top) and Closing (#get-started) */}
       <div
         aria-hidden="true"
         className={`pointer-events-none fixed inset-0 z-0 overflow-hidden bg-stage-base transition-opacity duration-200 ${
@@ -139,9 +139,18 @@ export function HeroStage({
               {content.hero.title}
             </h1>
 
-            <p className="mt-3 max-w-[32rem] text-[14px] leading-relaxed text-pretty text-stage-ink/80 sm:mt-4 sm:text-base">
+            <p className="mt-3 max-w-[34rem] text-[14px] leading-relaxed text-pretty text-stage-ink/80 sm:mt-4 sm:text-base">
               {content.hero.subtitle}
             </p>
+
+            <div className="mt-3 hidden flex-wrap items-center justify-center gap-2 text-xs text-stage-ink/65 sm:flex">
+              {content.hero.highlights.map((item, idx) => (
+                <span key={item} className="inline-flex items-center gap-2">
+                  {idx > 0 && <span aria-hidden="true">·</span>}
+                  <span>{item}</span>
+                </span>
+              ))}
+            </div>
 
             <p
               className="mt-auto mb-8 flex items-center gap-2 text-[13px] font-medium text-stage-ink/70 sm:mb-10"
@@ -155,7 +164,7 @@ export function HeroStage({
 
           {/* Clean CTA revealed once the screen + Novaweb logo fill the viewport */}
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-8 z-10 flex justify-center transition-all duration-300 sm:bottom-12"
+            className="pointer-events-none absolute inset-x-0 bottom-14 z-10 flex justify-center transition-all duration-300 sm:bottom-12"
             style={{
               opacity: scrollState.zoomActionOpacity,
               transform: `translate3d(0, ${(1 - scrollState.zoomActionOpacity) * 14}px, 0)`,

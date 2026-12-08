@@ -1,7 +1,14 @@
-import { AnalyticsUpIcon, CodeIcon, PaintBrush02Icon } from '@hugeicons/core-free-icons';
+import {
+  AnalyticsUpIcon,
+  ArrowUpRight01Icon,
+  CodeIcon,
+  PaintBrush02Icon,
+  SmartPhone01Icon,
+} from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { StudioContent } from '../data/novawebData';
+import { scrollToSection } from '../utils/scrollToSection';
 import { NovawebLogo } from './NovawebLogo';
 
 interface ProcessSectionProps {
@@ -17,7 +24,7 @@ interface ProcessWire {
   endY: number;
 }
 
-const PROCESS_ICONS = [PaintBrush02Icon, CodeIcon, AnalyticsUpIcon] as const;
+const PROCESS_ICONS = [PaintBrush02Icon, CodeIcon, SmartPhone01Icon, AnalyticsUpIcon] as const;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smoothstep = (edge0: number, edge1: number, x: number) => {
@@ -78,7 +85,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
     const hubRightX = hubRect.right - stageRect.left;
     const hubCenterY = hubRect.top + hubRect.height / 2 - stageRect.top;
 
-    // Left conduits: Hub left edge -> exact isometric stack right side across top/middle/bottom layers
+    // Left conduits: Hub left edge -> exact isometric stack layers
     const stackEndX = stackRect.right - stageRect.left - 24;
     const stackCenterY = stackRect.top + stackRect.height / 2 - stageRect.top;
     const leftOffsets = [-92, 0, 92];
@@ -95,11 +102,11 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
       };
     });
 
-    // Right conduits: Hub right edge -> exact outer edge of step badge (in LTR) or left row edge (in RTL) without overlapping text
+    // Right conduits: Hub right edge -> exact outer edge of step badge or row without text overlap
     const rightWires: ProcessWire[] = steps.map((_, idx) => {
       const row = stepRowRefs.current[idx];
       const badge = stepBadgeRefs.current[idx];
-      const startY = hubCenterY + (idx - 1) * 10;
+      const startY = hubCenterY + (idx - (steps.length - 1) / 2) * 8;
       if (!row) {
         return { d: '', startX: hubRightX, startY, endX: hubRightX, endY: startY };
       }
@@ -140,25 +147,23 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
     };
   }, [measureWires]);
 
-  // Continuous choreography anchored around the completely unobstructed Center WebGL Logo Hub:
-  // 0.00 -> 0.24 : Translucent squircle Hub locks around WebGL Logo & circuits trace left/right
-  // 0.26 -> 0.84 : The 3 stacked isometric glass cards open vertically apart on scroll (01 -> 02 -> 03)
-  // 0.84 -> 0.98 : Cards & branches retract smoothly into the Logo Core before gliding straight to #pricing
   const exitStack = 1 - smoothstep(0.84, 0.96, progress);
   const exitCopy = 1 - smoothstep(0.83, 0.95, progress);
   const hubFrameT = smoothstep(0.02, 0.2, progress) * (1 - smoothstep(0.88, 0.99, progress));
   const conduitT = smoothstep(0.12, 0.36, progress) * (1 - smoothstep(0.84, 0.97, progress));
   const materializeT = smoothstep(0.1, 0.28, progress) * exitStack;
   const copyRevealT = smoothstep(0.14, 0.3, progress) * exitCopy;
-  const expandT = smoothstep(0.28, 0.8, progress) * (1 - smoothstep(0.85, 0.96, progress));
+  const expandT = smoothstep(0.26, 0.8, progress) * (1 - smoothstep(0.85, 0.96, progress));
 
-  // Active pillar synced cleanly across the open timeline (or tapped manually on mobile)
-  const scrollActiveStep = progress < 0.44 ? 0 : progress < 0.72 ? 1 : 2;
+  const scrollActiveStep = Math.min(
+    steps.length - 1,
+    Math.max(0, Math.floor(clamp01((progress - 0.16) / 0.68) * steps.length)),
+  );
   const activeStep = manualStep !== null ? manualStep : scrollActiveStep;
+  const activeIsometricLayer = activeStep >= 2 ? (activeStep === 3 ? 2 : 1) : activeStep;
 
   const stackScale = 0.72 + 0.28 * materializeT;
   const layerSpreadDesktop = 12 + 88 * expandT;
-  const layerSpreadMobile = 6 + 28 * expandT;
 
   const getShortStepLabel = (title: string) =>
     title
@@ -173,16 +178,15 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
       const el = sectionRef.current;
       if (!el) return;
       const totalScrollable = Math.max(el.offsetHeight - window.innerHeight, 1);
-      const targetP = idx === 0 ? 0.32 : idx === 1 ? 0.56 : 0.76;
+      const targetP = 0.25 + (idx / Math.max(steps.length - 1, 1)) * 0.52;
       const docTop = el.getBoundingClientRect().top + window.scrollY;
       window.scrollTo({ top: docTop + totalScrollable * targetP, behavior: 'smooth' });
     }
   };
 
-  // Render helper for the 3 stacked isometric glass cards matching the reference aesthetic
-  const renderIsometricStack = (mobile: boolean) => {
-    const spread = mobile ? layerSpreadMobile : layerSpreadDesktop;
-    const cardW = mobile ? 'w-[184px] h-[104px]' : 'w-[290px] h-[182px] lg:w-[336px] lg:h-[210px]';
+  const renderIsometricStack = () => {
+    const spread = layerSpreadDesktop;
+    const cardW = 'w-[290px] h-[182px] lg:w-[336px] lg:h-[210px]';
 
     const layers = [
       {
@@ -203,8 +207,8 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
         idx: 2,
         z: 'z-10',
         y: spread,
-        title: steps[2]?.title ?? 'SEO',
-        Icon: PROCESS_ICONS[2],
+        title: steps[3]?.title ?? 'SEO & Performance',
+        Icon: PROCESS_ICONS[3],
       },
     ];
 
@@ -215,12 +219,10 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
           opacity: materializeT,
           transform: `scale(${stackScale.toFixed(3)})`,
         }}
-        className={`relative flex items-center justify-center ${
-          mobile ? 'h-[144px] w-full' : 'h-[400px] w-full lg:h-[440px]'
-        }`}
+        className="relative flex h-[400px] w-full items-center justify-center lg:h-[440px]"
       >
         {layers.map((layer) => {
-          const isActive = activeStep === layer.idx;
+          const isActive = activeIsometricLayer === layer.idx;
           const LayerIcon = layer.Icon;
 
           return (
@@ -229,7 +231,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
               style={{
                 transform: `translate3d(0, ${layer.y.toFixed(1)}px, 0) perspective(1150px) rotateX(55deg) rotateZ(-26deg)`,
               }}
-              className={`absolute ${layer.z} ${cardW} rounded-[20px] border p-3.5 sm:p-5 transition-[border-color,box-shadow,background-color] duration-300 ${
+              className={`absolute ${layer.z} ${cardW} rounded-[20px] border p-5 transition-[border-color,box-shadow,background-color] duration-300 ${
                 isActive
                   ? 'border-accent/70 bg-card/90 shadow-[0_0_46px_-6px_color-mix(in_srgb,var(--accent)_45%,transparent),0_26px_44px_-22px_rgb(0_0_0/0.45)]'
                   : 'border-foreground/[0.12] bg-card/72 shadow-[0_22px_40px_-24px_rgb(0_0_0/0.35)]'
@@ -258,10 +260,10 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                     <div className="h-1.5 w-2/3 rounded-full bg-foreground/8" />
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="min-w-0 truncate text-[11px] font-medium text-foreground/90 sm:text-[12px]">
+                    <span className="min-w-0 truncate text-[12px] font-medium text-foreground/90">
                       01 · {layer.title.split('(')[0].trim()}
                     </span>
-                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-accent-ink sm:size-7">
+                    <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-accent-ink">
                       <HugeiconsIcon icon={LayerIcon} size={13} strokeWidth={2} />
                     </span>
                   </div>
@@ -286,10 +288,10 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                     })}
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="min-w-0 truncate text-[11px] font-medium text-foreground/90 sm:text-[12px]">
+                    <span className="min-w-0 truncate text-[12px] font-medium text-foreground/90">
                       02 · {layer.title.split('(')[0].trim()}
                     </span>
-                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-accent-ink sm:size-7">
+                    <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-accent-ink">
                       <HugeiconsIcon icon={LayerIcon} size={13} strokeWidth={2} />
                     </span>
                   </div>
@@ -304,7 +306,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                       return (
                         <div
                           key={cellIdx}
-                          className={`h-5 rounded-md border transition-colors sm:h-7 sm:rounded-lg ${
+                          className={`h-7 rounded-lg border transition-colors ${
                             highlightedTile
                               ? 'border-accent/55 bg-accent/25'
                               : 'border-foreground/[0.07] bg-foreground/[0.05]'
@@ -314,10 +316,10 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                     })}
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="min-w-0 truncate text-[11px] font-medium text-foreground/90 sm:text-[12px]">
-                      03 · {layer.title.split('(')[0].trim()}
+                    <span className="min-w-0 truncate text-[12px] font-medium text-foreground/90">
+                      04 · {layer.title.split('(')[0].trim()}
                     </span>
-                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-accent-ink sm:size-7">
+                    <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-accent-ink">
                       <HugeiconsIcon icon={LayerIcon} size={13} strokeWidth={2} />
                     </span>
                   </div>
@@ -336,7 +338,6 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
       aria-labelledby="process-title"
       className="pointer-events-none relative z-10 -mt-[100svh] h-[250svh] bg-transparent text-foreground"
     >
-      {/* Anchor target positioned where stack & step 1/2 transition cleanly into view */}
       <div
         id="process"
         aria-hidden="true"
@@ -347,7 +348,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
         ref={stickyRef}
         className="pointer-events-none sticky top-0 flex h-svh min-h-[540px] items-center overflow-hidden bg-transparent"
       >
-        {/* Desktop 1:1 Pixel-Exact DOM-Measured SVG Conduits (never overlap EN/FR circles or AR text) */}
+        {/* Desktop 1:1 Pixel SVG Conduits */}
         {wireLayout.w > 0 && wireLayout.h > 0 && (
           <svg
             viewBox={`0 0 ${wireLayout.w} ${wireLayout.h}`}
@@ -355,7 +356,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
             className="pointer-events-none absolute inset-0 z-10 hidden h-full w-full overflow-visible md:block"
           >
             {wireLayout.leftWires.map((wire, idx) => {
-              const active = activeStep === idx;
+              const active = activeIsometricLayer === idx;
               return (
                 <g key={`proc-l-${idx}`}>
                   {active && (
@@ -449,7 +450,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
           </svg>
         )}
 
-        {/* Desktop Glowing Hub Core Frame locked unobstructed at exact Center (50vw, 50vh) */}
+        {/* Desktop Center Hub Core Frame */}
         <div
           className="pointer-events-none absolute left-1/2 top-1/2 z-20 hidden -translate-x-1/2 -translate-y-1/2 md:block"
           style={{ opacity: hubFrameT }}
@@ -473,29 +474,13 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
           />
         </div>
 
-        {/* Mobile Glowing Hub Core Frame cleanly unobstructed above the stack at (50vw, 28%) */}
-        <div
-          className="pointer-events-none absolute left-1/2 top-[28%] z-20 -translate-x-1/2 -translate-y-1/2 md:hidden"
-          style={{ opacity: hubFrameT }}
-        >
-          <span
-            aria-hidden="true"
-            style={{ width: '78px', height: '78px', opacity: hubFrameT * 0.28 }}
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[20px] border border-accent/65"
-          />
-          <div className="relative size-[62px] rounded-[16px] border border-accent/55 bg-transparent shadow-[0_0_32px_-6px_color-mix(in_srgb,var(--accent)_42%,transparent)]" />
-        </div>
-
-        {/* Desktop 3-Column Layout: [Isometric Stack Left] — [Unobstructed WebGL Logo Center] — [Steps Right] */}
+        {/* Desktop 3-Column Layout */}
         <div dir="ltr" className="pointer-events-none relative z-20 mx-auto hidden w-full max-w-[1220px] px-6 md:block lg:px-10">
           <div className="relative grid grid-cols-[minmax(0,1fr)_156px_minmax(0,1fr)] items-center gap-6">
-            {/* LEFT: 3 Unfolding Isometric Glass Cards */}
-            <div ref={stackBoxRef}>{renderIsometricStack(false)}</div>
+            <div ref={stackBoxRef}>{renderIsometricStack()}</div>
 
-            {/* CENTER: Pure Unobstructed Void over the exact (50vw, 50vh) WebGL Logo Core */}
             <div className="h-[220px]" aria-hidden="true" />
 
-            {/* RIGHT: Editorial Heading + Interactive 01 / 02 / 03 Emerald Stepper */}
             <div
               dir={content.dir}
               style={{
@@ -505,12 +490,12 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
             >
               <h2
                 id="process-title"
-                className="max-w-[18ch] text-[clamp(1.6rem,3vw,2.75rem)] font-medium leading-[1.1] tracking-[-0.035em] text-balance text-foreground"
+                className="max-w-[18ch] text-[clamp(1.55rem,2.7vw,2.45rem)] font-medium leading-[1.1] tracking-[-0.035em] text-balance text-foreground"
               >
                 {content.processSection.heading}
               </h2>
 
-              <ol className="mt-6 space-y-4">
+              <ol className="mt-5 space-y-3.5">
                 {steps.map((step, idx) => {
                   const isActive = activeStep === idx;
                   const StepIcon = PROCESS_ICONS[idx % PROCESS_ICONS.length];
@@ -525,15 +510,15 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                       <button
                         type="button"
                         onClick={() => scrollToStep(idx)}
-                        className={`group flex w-full items-start gap-3.5 text-start transition-opacity duration-300 ${
-                          isActive ? 'opacity-100' : 'opacity-40 hover:opacity-75'
+                        className={`group flex w-full items-start gap-3 text-start transition-opacity duration-300 ${
+                          isActive ? 'opacity-100' : 'opacity-45 hover:opacity-80'
                         }`}
                       >
                         <span
                           ref={(el) => {
                             stepBadgeRefs.current[idx] = el;
                           }}
-                          className={`mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold tabular-nums transition-all duration-300 ${
+                          className={`mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold tabular-nums transition-all duration-300 ${
                             isActive
                               ? 'bg-accent text-accent-foreground shadow-[0_0_20px_-2px_color-mix(in_srgb,var(--accent)_75%,transparent)]'
                               : 'border border-foreground/15 bg-muted text-muted-foreground'
@@ -546,23 +531,40 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                           <div className="flex items-center gap-2">
                             <HugeiconsIcon
                               icon={StepIcon}
-                              size={16}
+                              size={15}
                               strokeWidth={2}
                               className={isActive ? 'text-accent-ink shrink-0' : 'text-muted-foreground shrink-0'}
                             />
-                            <h3 className="text-[15px] font-medium tracking-[-0.015em] text-foreground lg:text-base">
+                            <h3 className="text-[14.5px] font-medium tracking-[-0.015em] text-foreground lg:text-[15.5px]">
                               {step.title}
                             </h3>
                           </div>
-                          <p className="mt-1 max-w-[42ch] text-[13px] leading-relaxed text-muted-foreground">
+                          <p className="mt-0.5 max-w-[44ch] text-[12.5px] leading-relaxed text-muted-foreground">
                             {step.desc}
                           </p>
+                          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] font-medium text-accent-ink/90">
+                            {step.tags.map((tag, tIdx) => (
+                              <span key={tag} className="inline-flex items-center gap-2">
+                                {tIdx > 0 && <span className="text-muted-foreground/50" aria-hidden="true">·</span>}
+                                <span>{tag}</span>
+                              </span>
+                            ))}
+                          </div>
                         </div>
                       </button>
                     </li>
                   );
                 })}
               </ol>
+
+              <button
+                type="button"
+                onClick={() => scrollToSection('#services')}
+                className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-full border border-accent/45 bg-accent-soft px-4 text-xs font-medium text-accent-ink transition-opacity hover:opacity-90"
+              >
+                <span>{content.processSection.exploreCta}</span>
+                <HugeiconsIcon icon={ArrowUpRight01Icon} size={14} strokeWidth={2} />
+              </button>
             </div>
           </div>
         </div>
@@ -585,7 +587,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
             <div className="relative size-[56px] rounded-[15px] border border-accent/55 bg-transparent shadow-[0_0_28px_-6px_color-mix(in_srgb,var(--accent)_44%,transparent)]" />
           </div>
 
-          <div className="absolute inset-x-0 top-[calc(19%+28px)] bottom-5 mx-auto flex w-full max-w-[420px] flex-col items-center px-10">
+          <div className="absolute inset-x-0 top-[calc(19%+28px)] bottom-12 mx-auto flex w-full max-w-[410px] flex-col items-center px-4">
             <svg viewBox="0 0 120 22" aria-hidden="true" className="h-[18px] w-24 shrink-0 overflow-visible">
               <path
                 d="M 60 0 L 60 20"
@@ -606,9 +608,9 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
               {content.processSection.heading}
             </h2>
 
-            {/* Mobile Step Switcher Pills */}
+            {/* Mobile Step Switcher Pills (4 pillars) */}
             <div
-              className="mt-2.5 grid w-full shrink-0 grid-cols-3 gap-1 rounded-xl bg-muted/95 p-1"
+              className="mt-2 grid w-full shrink-0 grid-cols-4 gap-1 rounded-xl bg-muted/95 p-1"
               style={{ opacity: copyRevealT, pointerEvents: copyRevealT > 0.35 ? 'auto' : 'none' }}
             >
               {steps.map((s, idx) => (
@@ -616,7 +618,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                   key={s.num}
                   type="button"
                   onClick={() => scrollToStep(idx)}
-                  className={`h-8 truncate rounded-lg px-1.5 text-[11px] font-medium transition-colors ${
+                  className={`h-8 truncate rounded-lg px-1 text-[10.5px] font-medium transition-colors ${
                     activeStep === idx
                       ? 'bg-card text-foreground shadow-sm'
                       : 'text-muted-foreground hover:text-foreground'
@@ -627,9 +629,9 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
               ))}
             </div>
 
-            {/* Mobile Clean Interactive Service Stack (zero transform overlap, instant selection) */}
+            {/* Mobile Clean Interactive Service Stack */}
             <div
-              className="mt-2.5 flex min-h-0 w-full flex-1 flex-col justify-center gap-2 overflow-y-auto py-0.5"
+              className="mt-2 flex min-h-0 w-full flex-1 flex-col justify-center gap-1.5 overflow-y-auto py-0.5"
               style={{
                 opacity: materializeT,
                 pointerEvents: copyRevealT > 0.35 ? 'auto' : 'none',
@@ -644,14 +646,14 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                     type="button"
                     onClick={() => scrollToStep(idx)}
                     aria-expanded={isActive}
-                    className={`relative w-full shrink-0 overflow-hidden rounded-[18px] border text-start transition-all duration-300 ${
+                    className={`relative w-full shrink-0 overflow-hidden rounded-[16px] border text-start transition-all duration-300 ${
                       isActive
-                        ? 'border-accent/65 bg-card p-3.5 shadow-[0_0_28px_-8px_color-mix(in_srgb,var(--accent)_42%,transparent),0_12px_28px_-18px_rgb(0_0_0/0.35)]'
-                        : 'border-foreground/[0.08] bg-card/85 px-3 py-2.5 opacity-80 hover:opacity-100'
+                        ? 'border-accent/65 bg-card p-3 shadow-[0_0_28px_-8px_color-mix(in_srgb,var(--accent)_42%,transparent),0_12px_28px_-18px_rgb(0_0_0/0.35)]'
+                        : 'border-foreground/[0.08] bg-card/85 px-3 py-2 opacity-80 hover:opacity-100'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2.5">
-                      <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="flex min-w-0 items-center gap-2">
                         <span
                           className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold tabular-nums ${
                             isActive
@@ -661,7 +663,7 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                         >
                           {idx + 1}
                         </span>
-                        <h3 className="truncate text-[13px] font-semibold tracking-tight text-foreground">
+                        <h3 className="truncate text-[12.5px] font-semibold tracking-tight text-foreground">
                           {step.title}
                         </h3>
                       </div>
@@ -678,54 +680,32 @@ export function ProcessSection({ content, processProgressRef }: ProcessSectionPr
                     </div>
 
                     {isActive && (
-                      <div className="mt-2.5 space-y-2">
-                        {/* Subtle visual layer preview motif */}
-                        {idx === 0 && (
-                          <div dir="ltr" className="flex items-center gap-2 rounded-xl border border-foreground/[0.07] bg-muted/55 px-2.5 py-2">
-                            <span className="h-1.5 w-10 rounded-full bg-accent" />
-                            <span className="h-1.5 flex-1 rounded-full bg-foreground/12" />
-                            <NovawebLogo className="size-3.5 opacity-80" />
-                          </div>
-                        )}
-                        {idx === 1 && (
-                          <div dir="ltr" className="flex items-center justify-between rounded-xl border border-foreground/[0.07] bg-muted/55 px-3 py-2">
-                            {Array.from({ length: 8 }).map((_, dotIdx) => {
-                              const lit = dotIdx === 1 || dotIdx === 3 || dotIdx === 6;
-                              return (
-                                <span
-                                  key={dotIdx}
-                                  className={`rounded-full ${
-                                    lit
-                                      ? 'size-2 bg-accent shadow-[0_0_8px_var(--accent)]'
-                                      : 'size-1 bg-foreground/20'
-                                  }`}
-                                />
-                              );
-                            })}
-                          </div>
-                        )}
-                        {idx === 2 && (
-                          <div dir="ltr" className="grid grid-cols-4 gap-1.5 rounded-xl border border-foreground/[0.07] bg-muted/55 p-2">
-                            {Array.from({ length: 4 }).map((_, cellIdx) => (
-                              <span
-                                key={cellIdx}
-                                className={`h-2.5 rounded ${
-                                  cellIdx === 2
-                                    ? 'border border-accent/60 bg-accent/35'
-                                    : 'bg-foreground/10'
-                                }`}
-                              />
-                            ))}
-                          </div>
-                        )}
-                        <p className="text-xs leading-relaxed text-muted-foreground">
+                      <div className="mt-2 space-y-1.5">
+                        <p className="text-[11.5px] leading-relaxed text-muted-foreground">
                           {step.desc}
                         </p>
+                        <div className="flex flex-wrap items-center gap-x-1.5 text-[10.5px] font-medium text-accent-ink">
+                          {step.tags.map((tag, tIdx) => (
+                            <span key={tag} className="inline-flex items-center gap-1.5">
+                              {tIdx > 0 && <span className="text-muted-foreground/50" aria-hidden="true">·</span>}
+                              <span>{tag}</span>
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </button>
                 );
               })}
+
+              <button
+                type="button"
+                onClick={() => scrollToSection('#services')}
+                className="mt-1 inline-flex h-8 w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-foreground px-3 text-[11px] font-medium text-background"
+              >
+                <span>{content.processSection.exploreCta}</span>
+                <HugeiconsIcon icon={ArrowUpRight01Icon} size={13} strokeWidth={2} />
+              </button>
             </div>
           </div>
         </div>

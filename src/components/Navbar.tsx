@@ -178,19 +178,20 @@ export function Navbar({
       description: content.brand,
       links: [
         { label: content.nav.projects, href: '#projects' },
-        { label: content.nav.services, href: '#process' },
+        { label: content.nav.process, href: '#process' },
       ],
     },
     {
-      label: content.nav.pricing,
+      label: content.nav.services,
       links: [
+        { label: content.nav.services, href: '#services' },
         { label: content.nav.pricing, href: '#pricing' },
-        { label: content.nav.faq, href: '#faq' },
       ],
     },
     {
       label: content.nav.cta,
       links: [
+        { label: content.nav.faq, href: '#faq' },
         { label: content.nav.cta, href: '#contact' },
       ],
     },
