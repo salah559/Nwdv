@@ -2252,10 +2252,10 @@ export function AdminDashboard({
                         <button
                           key={st}
                           type="button"
-                          disabled={saving}
+                          disabled={savingUpdate}
                           onClick={async () => {
                             setDraftStatus(st);
-                            setSaving(true);
+                            setSavingUpdate(true);
                             setSavedNotice(false);
                             try {
                               await updateInquiryAdmin(selectedInquiry.id, {
@@ -2266,7 +2266,7 @@ export function AdminDashboard({
                             } catch (err) {
                               console.error(err);
                             } finally {
-                              setSaving(false);
+                              setSavingUpdate(false);
                             }
                           }}
                           className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
