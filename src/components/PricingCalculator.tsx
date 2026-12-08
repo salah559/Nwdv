@@ -1,11 +1,34 @@
-import { ArrowUpRight, Check, Coins } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Check,
+  Coins,
+  Copy,
+  Printer,
+  RotateCcw,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { Lang } from '../data/novawebData';
+import {
+  ANIMATION_OPTIONS,
+  AVAILABLE_LANGUAGES,
+  COMPLEXITY_LEVELS,
+  DELIVERY_INTEGRATIONS,
+  DELIVERY_PRIORITIES,
+  DESIGN_LEVELS,
+  HOSTING_OPTIONS,
+  MAINTENANCE_OPTIONS,
+  PAGE_TIERS,
+  PAYMENT_INTEGRATIONS,
+  PRICING_CATEGORIES,
+  PRICING_SERVICES,
+  WEBSITE_FEATURES,
+  type PricingCategoryId,
+} from '../data/pricingEngineData';
 
 export const PRICING_RATE_STORAGE_KEY = 'novaweb_dzd_usdt_rate_v1';
 
 export interface ExchangeRateConfig {
-  rate: number; // DZD per 1 USDT
+  rate: number;
   updatedAt: string;
 }
 
@@ -19,7 +42,7 @@ export function getStoredExchangeRate(): ExchangeRateConfig {
       }
     }
   } catch {
-    // ignore storage errors
+    // ignore
   }
   return { rate: 245, updatedAt: '2026-12-08' };
 }
@@ -33,7 +56,7 @@ export function saveStoredExchangeRate(rate: number): ExchangeRateConfig {
     localStorage.setItem(PRICING_RATE_STORAGE_KEY, JSON.stringify(next));
     window.dispatchEvent(new Event('novaweb-rate-updated'));
   } catch {
-    // ignore storage errors
+    // ignore
   }
   return next;
 }
@@ -43,89 +66,40 @@ interface PricingCalculatorProps {
   onSelectEstimate: (summary: string) => void;
 }
 
-type CategoryId = 'websites' | 'ecommerce' | 'webapps' | 'mobile' | 'branding';
-type Currency = 'DZD' | 'USDT';
-
-interface ServiceItem {
-  id: string;
-  category: CategoryId;
-  priceDzd: number;
-  label: Record<Lang, string>;
-}
-
-interface AddonItem {
-  id: string;
-  priceDzd: number;
-  label: Record<Lang, string>;
-}
-
-const CATEGORIES: { id: CategoryId; label: Record<Lang, string> }[] = [
-  { id: 'websites', label: { ar: 'مواقع الويب', en: 'Websites', fr: 'Sites Web' } },
-  { id: 'ecommerce', label: { ar: 'التجارة الإلكترونية', en: 'E-commerce', fr: 'E-commerce' } },
-  { id: 'webapps', label: { ar: 'تطبيقات ومنصات الويب', en: 'Web Apps', fr: 'Apps Web' } },
-  { id: 'mobile', label: { ar: 'تطبيقات الهاتف', en: 'Mobile Apps', fr: 'Apps Mobile' } },
-  { id: 'branding', label: { ar: 'الهوية و UI/UX', en: 'UI/UX & Branding', fr: 'UI/UX & Branding' } },
-];
-
-const SERVICES: ServiceItem[] = [
-  // A. Website Development
-  { id: 'landing', category: 'websites', priceDzd: 35000, label: { ar: 'صفحة هبوط (Landing Page)', en: 'Landing Page', fr: 'Landing Page' } },
-  { id: 'personal', category: 'websites', priceDzd: 40000, label: { ar: 'موقع شخصي', en: 'Personal Website', fr: 'Site Personnel' } },
-  { id: 'basic-biz', category: 'websites', priceDzd: 55000, label: { ar: 'موقع شركة أساسي', en: 'Basic Business Website', fr: 'Site Entreprise Basique' } },
-  { id: 'pro-showcase', category: 'websites', priceDzd: 85000, label: { ar: 'موقع تعريفي احترافي', en: 'Professional Showcase Website', fr: 'Site Vitrine Professionnel' } },
-  { id: 'premium-custom', category: 'websites', priceDzd: 150000, label: { ar: 'موقع مخصص فاخر (Premium)', en: 'Premium Custom Website', fr: 'Site Sur-Mesure Premium' } },
-  { id: 'catalog', category: 'websites', priceDzd: 110000, label: { ar: 'موقع كتالوج منتجات', en: 'Product Catalog Website', fr: 'Site Catalogue Produits' } },
-  { id: 'restaurant', category: 'websites', priceDzd: 65000, label: { ar: 'موقع مطعم', en: 'Restaurant Website', fr: 'Site Restaurant' } },
-  { id: 'hotel', category: 'websites', priceDzd: 120000, label: { ar: 'موقع فندق', en: 'Hotel Website', fr: 'Site Hôtel' } },
-  { id: 'medical', category: 'websites', priceDzd: 90000, label: { ar: 'موقع عيادة طبية / أسنان', en: 'Dental / Medical Website', fr: 'Site Médical / Dentaire' } },
-  { id: 'realestate', category: 'websites', priceDzd: 120000, label: { ar: 'موقع عقارات', en: 'Real Estate Website', fr: 'Site Immobilier' } },
-  { id: 'travel', category: 'websites', priceDzd: 85000, label: { ar: 'موقع وكالة سياحة وأسفار', en: 'Travel Agency Website', fr: 'Site Agence de Voyage' } },
-
-  // B. E-commerce Development
-  { id: 'ecom-basic', category: 'ecommerce', priceDzd: 100000, label: { ar: 'متجر إلكتروني أساسي', en: 'Basic E-commerce Store', fr: 'Boutique E-commerce Basique' } },
-  { id: 'ecom-pro', category: 'ecommerce', priceDzd: 180000, label: { ar: 'متجر إلكتروني احترافي', en: 'Professional E-commerce Store', fr: 'Boutique E-commerce Pro' } },
-  { id: 'ecom-adv', category: 'ecommerce', priceDzd: 300000, label: { ar: 'متجر إلكتروني متقدم', en: 'Advanced E-commerce Store', fr: 'Boutique E-commerce Avancée' } },
-  { id: 'ecom-custom', category: 'ecommerce', priceDzd: 450000, label: { ar: 'منصة تجارة إلكترونية مخصصة', en: 'Custom E-commerce Platform', fr: 'Plateforme E-commerce Sur-Mesure' } },
-  { id: 'marketplace', category: 'ecommerce', priceDzd: 600000, label: { ar: 'سوق متعدد التجار (Marketplace)', en: 'Multi-vendor Marketplace', fr: 'Marketplace Multi-vendeurs' } },
-
-  // C. Web Applications & Platforms
-  { id: 'webapp-simple', category: 'webapps', priceDzd: 150000, label: { ar: 'تطبيق ويب بسيط', en: 'Simple Web Application', fr: 'Application Web Simple' } },
-  { id: 'admin-dash', category: 'webapps', priceDzd: 100000, label: { ar: 'لوحة تحكم إدارية', en: 'Admin Dashboard', fr: 'Tableau de Bord Admin' } },
-  { id: 'booking', category: 'webapps', priceDzd: 180000, label: { ar: 'نظام إدارة الحجوزات', en: 'Booking Management System', fr: 'Système de Réservation' } },
-  { id: 'saas', category: 'webapps', priceDzd: 350000, label: { ar: 'منصة SaaS', en: 'SaaS Platform', fr: 'Plateforme SaaS' } },
-  { id: 'crm', category: 'webapps', priceDzd: 250000, label: { ar: 'نظام CRM', en: 'CRM System', fr: 'Système CRM' } },
-  { id: 'erp', category: 'webapps', priceDzd: 400000, label: { ar: 'نظام ERP', en: 'ERP System', fr: 'Système ERP' } },
-  { id: 'custom-mgmt', category: 'webapps', priceDzd: 250000, label: { ar: 'نظام تسيير مخصص', en: 'Custom Management System', fr: 'Système de Gestion Sur-Mesure' } },
-  { id: 'multi-user', category: 'webapps', priceDzd: 350000, label: { ar: 'منصة متعددة المستخدمين', en: 'Multi-user Platform', fr: 'Plateforme Multi-utilisateurs' } },
-  { id: 'api', category: 'webapps', priceDzd: 35000, label: { ar: 'تطوير وربط API', en: 'API Development & Integration', fr: 'Développement & Intégration API' } },
-
-  // D. Mobile Applications
-  { id: 'android-simple', category: 'mobile', priceDzd: 180000, label: { ar: 'تطبيق أندرويد بسيط', en: 'Simple Android Application', fr: 'Application Android Simple' } },
-  { id: 'mobile-pro', category: 'mobile', priceDzd: 300000, label: { ar: 'تطبيق هاتف احترافي', en: 'Professional Mobile Application', fr: 'Application Mobile Pro' } },
-  { id: 'mobile-adv', category: 'mobile', priceDzd: 500000, label: { ar: 'تطبيق هاتف متقدم', en: 'Advanced Mobile Application', fr: 'Application Mobile Avancée' } },
-  { id: 'cross-platform', category: 'mobile', priceDzd: 350000, label: { ar: 'تطبيق متعدد المنصات (iOS & Android)', en: 'Cross-platform Application', fr: 'Application Cross-platform' } },
-  { id: 'mobile-backend', category: 'mobile', priceDzd: 400000, label: { ar: 'تطبيق هاتف مع Backend', en: 'Mobile App with Backend', fr: 'App Mobile avec Backend' } },
-
-  // E. UI/UX & Branding
-  { id: 'logo', category: 'branding', priceDzd: 8000, label: { ar: 'تصميم شعار (Logo)', en: 'Logo Design', fr: 'Création de Logo' } },
-  { id: 'identity', category: 'branding', priceDzd: 25000, label: { ar: 'هوية بصرية متكاملة', en: 'Brand Identity', fr: 'Identité Visuelle' } },
-  { id: 'uiux', category: 'branding', priceDzd: 35000, label: { ar: 'تصميم واجهات UI/UX', en: 'UI/UX Design', fr: 'Design UI/UX' } },
-];
-
-const ADDONS: AddonItem[] = [
-  { id: 'extraLang', priceDzd: 20000, label: { ar: 'لغة إضافية', en: 'Extra Language', fr: 'Langue supplémentaire' } },
-  { id: 'cib', priceDzd: 30000, label: { ar: 'دفع إلكتروني CIB / الذهبية', en: 'CIB / Edahabia Payment', fr: 'Paiement CIB / Edahabia' } },
-  { id: 'delivery', priceDzd: 25000, label: { ar: 'ربط التوصيل (Yalidine / ZR)', en: 'Delivery API (Yalidine / ZR)', fr: 'API Livraison (Yalidine / ZR)' } },
-  { id: 'hosting', priceDzd: 25000, label: { ar: 'نطاق .dz/.com + استضافة سنوية', en: 'Domain + Annual Hosting', fr: 'Domaine + Hébergement 1 an' } },
-  { id: 'seo', priceDzd: 25000, label: { ar: 'تحسين SEO متقدم', en: 'Advanced SEO Setup', fr: 'SEO Avancé' } },
-];
+type Currency = 'DA' | 'USDT';
 
 export function PricingCalculator({ lang, onSelectEstimate }: PricingCalculatorProps) {
-  const [category, setCategory] = useState<CategoryId>('websites');
-  const [selectedServiceId, setSelectedServiceId] = useState<string>('pro-showcase');
-  const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
-  const [currency, setCurrency] = useState<Currency>('DZD');
+  const [step, setStep] = useState<number>(1);
+  const [currency, setCurrency] = useState<Currency>('DA');
   const [rateConfig, setRateConfig] = useState<ExchangeRateConfig>(() => getStoredExchangeRate());
+
+  // Step 1: Category & Service
+  const [category, setCategory] = useState<PricingCategoryId>('websites');
+  const [serviceId, setServiceId] = useState<string>('pro-biz');
+
+  // Step 2: Pages & Languages
+  const [pageTierId, setPageTierId] = useState<string>('2-5');
+  const [selectedLangs, setSelectedLangs] = useState<string[]>(['ar']);
+  const [proTranslation, setProTranslation] = useState<boolean>(false);
+
+  // Step 3: Design & Animations
+  const [designId, setDesignId] = useState<string>('basic-tpl');
+  const [selectedAnims, setSelectedAnims] = useState<string[]>([]);
+
+  // Step 4: Features & Integrations
+  const [selectedFeatures, setSelectedFeatures] = useState<string[]>(['contact-form', 'whatsapp']);
+  const [selectedDelivery, setSelectedDelivery] = useState<string[]>([]);
+  const [selectedPayments, setSelectedPayments] = useState<string[]>([]);
+
+  // Step 5: Complexity, Priority & Recurring
+  const [complexityId, setComplexityId] = useState<string>('basic');
+  const [priorityId, setPriorityId] = useState<string>('standard');
+  const [domainCom, setDomainCom] = useState<boolean>(false);
+  const [hostingId, setHostingId] = useState<string>('none');
+  const [maintenanceId, setMaintenanceId] = useState<string>('none');
+  const [copied, setCopied] = useState(false);
+
+  const [quoteRef] = useState(() => `NW-2026-${Math.floor(1000 + Math.random() * 9000)}`);
 
   useEffect(() => {
     const syncRate = () => setRateConfig(getStoredExchangeRate());
@@ -138,189 +112,643 @@ export function PricingCalculator({ lang, onSelectEstimate }: PricingCalculatorP
   }, []);
 
   const categoryServices = useMemo(
-    () => SERVICES.filter((s) => s.category === category),
+    () => PRICING_SERVICES.filter((s) => s.category === category),
     [category],
   );
 
-  const selectedService = useMemo(
-    () => SERVICES.find((s) => s.id === selectedServiceId) ?? categoryServices[0],
-    [selectedServiceId, categoryServices],
+  const service = useMemo(
+    () => PRICING_SERVICES.find((s) => s.id === serviceId) ?? categoryServices[0],
+    [serviceId, categoryServices],
   );
 
-  const totalDzd = useMemo(() => {
-    const addonsSum = selectedAddons.reduce((sum, id) => {
-      const found = ADDONS.find((a) => a.id === id);
-      return sum + (found?.priceDzd ?? 0);
-    }, 0);
-    return (selectedService?.priceDzd ?? 0) + addonsSum;
-  }, [selectedService, selectedAddons]);
+  const calc = useMemo(() => {
+    const base = service?.basePriceDzd ?? 0;
+    const pageTier = PAGE_TIERS.find((p) => p.id === pageTierId) ?? PAGE_TIERS[1];
+    const pagesCost = service?.isSinglePage ? 0 : pageTier.extraPages * 5000;
 
-  const formatAmount = (dzd: number) => {
-    if (currency === 'DZD') {
+    const extraLangCount = Math.max(0, selectedLangs.length - 1);
+    const langsCost = extraLangCount * 12000;
+    const translationPerLang = pageTier.extraPages === 0 ? 8000 : 15000;
+    const translationCost = proTranslation ? selectedLangs.length * translationPerLang : 0;
+
+    const designCost = DESIGN_LEVELS.find((d) => d.id === designId)?.priceDzd ?? 0;
+    const animCost = selectedAnims.reduce(
+      (sum, id) => sum + (ANIMATION_OPTIONS.find((a) => a.id === id)?.priceDzd ?? 0),
+      0,
+    );
+    const featuresCost = selectedFeatures.reduce(
+      (sum, id) => sum + (WEBSITE_FEATURES.find((f) => f.id === id)?.priceDzd ?? 0),
+      0,
+    );
+    const deliveryCost = selectedDelivery.reduce(
+      (sum, id) => sum + (DELIVERY_INTEGRATIONS.find((d) => d.id === id)?.priceDzd ?? 0),
+      0,
+    );
+    const paymentCost = selectedPayments.reduce(
+      (sum, id) => sum + (PAYMENT_INTEGRATIONS.find((p) => p.id === id)?.priceDzd ?? 0),
+      0,
+    );
+
+    const devSubtotal =
+      base +
+      pagesCost +
+      langsCost +
+      translationCost +
+      designCost +
+      animCost +
+      featuresCost +
+      deliveryCost +
+      paymentCost;
+
+    const complexityMult = COMPLEXITY_LEVELS.find((c) => c.id === complexityId)?.multiplier ?? 1;
+    const afterComplexity = Math.round(devSubtotal * complexityMult);
+
+    const priorityPct = DELIVERY_PRIORITIES.find((p) => p.id === priorityId)?.pct ?? 0;
+    const finalOneTimeDzd = Math.round(afterComplexity * (1 + priorityPct));
+
+    const hostingAnnual = HOSTING_OPTIONS.find((h) => h.id === hostingId)?.priceDzd ?? 0;
+    const annualRecurringDzd = (domainCom ? 3000 : 0) + hostingAnnual;
+    const monthlyRecurringDzd =
+      MAINTENANCE_OPTIONS.find((m) => m.id === maintenanceId)?.priceDzd ?? 0;
+
+    const baseDays = service?.estimatedDays ?? 10;
+    const estDays = Math.max(
+      1,
+      Math.round(baseDays * (priorityPct === 0.3 ? 0.7 : priorityPct === 0.15 ? 0.85 : 1)),
+    );
+
+    return {
+      devSubtotal,
+      finalOneTimeDzd,
+      annualRecurringDzd,
+      monthlyRecurringDzd,
+      estDays,
+    };
+  }, [
+    service,
+    pageTierId,
+    selectedLangs,
+    proTranslation,
+    designId,
+    selectedAnims,
+    selectedFeatures,
+    selectedDelivery,
+    selectedPayments,
+    complexityId,
+    priorityId,
+    domainCom,
+    hostingId,
+    maintenanceId,
+  ]);
+
+  const fmt = (dzd: number) => {
+    if (currency === 'DA') {
       return `${dzd.toLocaleString('en-US')} ${lang === 'ar' ? 'دج' : 'DA'}`;
     }
     const usdt = Math.round(dzd / rateConfig.rate);
     return `${usdt.toLocaleString('en-US')} USDT`;
   };
 
-  const toggleAddon = (id: string) => {
-    setSelectedAddons((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const toggleItem = (list: string[], setList: (v: string[]) => void, id: string) => {
+    setList(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   };
 
+  const resetAll = () => {
+    setStep(1);
+    setCategory('websites');
+    setServiceId('pro-biz');
+    setPageTierId('2-5');
+    setSelectedLangs(['ar']);
+    setProTranslation(false);
+    setDesignId('basic-tpl');
+    setSelectedAnims([]);
+    setSelectedFeatures(['contact-form', 'whatsapp']);
+    setSelectedDelivery([]);
+    setSelectedPayments([]);
+    setComplexityId('basic');
+    setPriorityId('standard');
+    setDomainCom(false);
+    setHostingId('none');
+    setMaintenanceId('none');
+  };
+
+  const buildSummaryText = () =>
+    `${quoteRef} | ${service?.label[lang]} | ${selectedLangs.length} ${
+      lang === 'ar' ? 'لغات' : 'Langs'
+    } | ${fmt(calc.finalOneTimeDzd)}`;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(buildSummaryText());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore
+    }
+  };
+
+  const steps = [
+    { id: 1, label: { ar: '1. الخدمة', en: '1. Service', fr: '1. Service' } },
+    { id: 2, label: { ar: '2. الصفحات واللغات', en: '2. Pages & Langs', fr: '2. Pages & Langues' } },
+    { id: 3, label: { ar: '3. التصميم والحركة', en: '3. Design & Motion', fr: '3. Design & Anim' } },
+    { id: 4, label: { ar: '4. الميزات والربط', en: '4. Features & APIs', fr: '4. Fonctions & API' } },
+    { id: 5, label: { ar: '5. التعقيد والاستضافة', en: '5. Scope & Hosting', fr: '5. Portée & Héberg.' } },
+  ];
+
   return (
-    <div className="rounded-2xl border border-foreground/10 bg-card/90 p-4 sm:p-6 shadow-sm">
-      {/* Header + Currency Switcher */}
+    <div className="rounded-2xl border border-foreground/10 bg-card/95 p-4 sm:p-6 shadow-sm">
+      {/* Top Bar: Title + Currency Switcher */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-border pb-4">
         <div>
           <h3 className="text-base sm:text-lg font-semibold text-foreground">
             {lang === 'ar'
-              ? 'حاسبة التسعير التفصيلية (السوق الجزائري)'
+              ? 'محرك التسعير الذكي — السوق الجزائري 2026'
               : lang === 'fr'
-                ? 'Calculateur de prix détaillé (Marché Algérien)'
-                : 'Detailed Algerian Market Price Calculator'}
+                ? 'Moteur de Tarification Intelligent — Algérie 2026'
+                : 'Smart Pricing Engine — Algerian Market 2026'}
           </h3>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
             {lang === 'ar'
-              ? `سعر الصرف المرجعي: 1 USDT ≈ ${rateConfig.rate} دج (آخر تحديث: ${rateConfig.updatedAt})`
-              : lang === 'fr'
-                ? `Taux indicatif : 1 USDT ≈ ${rateConfig.rate} DA (MàJ : ${rateConfig.updatedAt})`
-                : `Indicative rate: 1 USDT ≈ ${rateConfig.rate} DA (Updated: ${rateConfig.updatedAt})`}
+              ? `المرجع: ${quoteRef} • 1 USDT ≈ ${rateConfig.rate} دج (تحديث: ${rateConfig.updatedAt})`
+              : `Ref: ${quoteRef} • 1 USDT ≈ ${rateConfig.rate} DA (Updated: ${rateConfig.updatedAt})`}
           </p>
         </div>
 
         <div className="inline-flex self-start items-center gap-1 rounded-xl border border-border bg-background p-1">
           <Coins className="ms-1.5 size-3.5 text-muted-foreground" />
-          {(['DZD', 'USDT'] as Currency[]).map((curr) => (
+          {(['DA', 'USDT'] as Currency[]).map((c) => (
             <button
-              key={curr}
+              key={c}
               type="button"
-              onClick={() => setCurrency(curr)}
+              onClick={() => setCurrency(c)}
               className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                currency === curr
-                  ? 'bg-accent text-accent-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
+                currency === c ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              {curr}
+              {c}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Category Tabs */}
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {CATEGORIES.map((cat) => (
+      {/* Stepper */}
+      <div className="mt-4 flex flex-wrap gap-1.5 border-b border-border pb-4">
+        {steps.map((s) => (
           <button
-            key={cat.id}
+            key={s.id}
             type="button"
-            onClick={() => {
-              setCategory(cat.id);
-              const first = SERVICES.find((s) => s.category === cat.id);
-              if (first) setSelectedServiceId(first.id);
-            }}
-            className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-              category === cat.id
-                ? 'border-accent bg-accent-soft text-foreground'
-                : 'border-border bg-background text-muted-foreground hover:text-foreground'
+            onClick={() => setStep(s.id)}
+            className={`rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
+              step === s.id
+                ? 'bg-foreground text-background'
+                : 'bg-muted/70 text-muted-foreground hover:text-foreground'
             }`}
           >
-            {cat.label[lang]}
+            {s.label[lang]}
           </button>
         ))}
       </div>
 
-      {/* Services Grid */}
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        {categoryServices.map((srv) => {
-          const active = srv.id === selectedService?.id;
-          return (
-            <button
-              key={srv.id}
-              type="button"
-              onClick={() => setSelectedServiceId(srv.id)}
-              className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-start text-xs transition-colors ${
-                active
-                  ? 'border-accent bg-accent-soft text-foreground font-medium'
-                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <span className="truncate">{srv.label[lang]}</span>
-              <span className="shrink-0 font-mono text-[11px] font-semibold text-foreground">
-                {formatAmount(srv.priceDzd)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Step Content */}
+      <div className="mt-5">
+        {step === 1 && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-1.5">
+              {PRICING_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setCategory(cat.id);
+                    const first = PRICING_SERVICES.find((s) => s.category === cat.id);
+                    if (first) setServiceId(first.id);
+                  }}
+                  className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    category === cat.id
+                      ? 'border-accent bg-accent-soft text-foreground'
+                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {cat.label[lang]}
+                </button>
+              ))}
+            </div>
 
-      {/* Add-ons */}
-      <div className="mt-4 border-t border-border pt-4">
-        <p className="mb-2 text-xs font-medium text-muted-foreground">
-          {lang === 'ar' ? 'إضافات اختيارية' : lang === 'fr' ? 'Options supplémentaires' : 'Optional Add-ons'}
-        </p>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {ADDONS.map((addon) => {
-            const checked = selectedAddons.includes(addon.id);
-            return (
-              <button
-                key={addon.id}
-                type="button"
-                onClick={() => toggleAddon(addon.id)}
-                className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-start text-xs transition-colors ${
-                  checked
-                    ? 'border-accent bg-accent-soft text-foreground font-medium'
-                    : 'border-border bg-background text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <span className="flex items-center gap-2 truncate">
-                  <span
-                    className={`inline-flex size-4 shrink-0 items-center justify-center rounded border ${
-                      checked ? 'border-accent bg-accent text-accent-foreground' : 'border-foreground/25'
+            <div className="grid gap-2 sm:grid-cols-2">
+              {categoryServices.map((srv) => {
+                const active = srv.id === service?.id;
+                return (
+                  <button
+                    key={srv.id}
+                    type="button"
+                    onClick={() => setServiceId(srv.id)}
+                    className={`flex flex-col justify-between gap-1 rounded-xl border p-3 text-start transition-colors ${
+                      active
+                        ? 'border-accent bg-accent-soft text-foreground'
+                        : 'border-border bg-background text-muted-foreground hover:text-foreground'
                     }`}
                   >
-                    {checked && <Check className="size-3" />}
-                  </span>
-                  <span className="truncate">{addon.label[lang]}</span>
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-foreground">{srv.label[lang]}</span>
+                      <span className="shrink-0 font-mono text-[11px] font-bold text-accent">
+                        {srv.isCustomQuote ? (lang === 'ar' ? 'حسب العرض' : 'Quote') : fmt(srv.basePriceDzd)}
+                      </span>
+                    </div>
+                    <span className="text-[11px] opacity-80">{srv.description[lang]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-5">
+            {!service?.isSinglePage && (
+              <div>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  {lang === 'ar' ? 'عدد الصفحات (أول 5 صفحات مشمولة)' : 'Number of Pages (First 5 included)'}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {PAGE_TIERS.map((pt) => (
+                    <button
+                      key={pt.id}
+                      type="button"
+                      onClick={() => setPageTierId(pt.id)}
+                      className={`rounded-xl border px-3 py-1.5 text-xs transition-colors ${
+                        pageTierId === pt.id
+                          ? 'border-accent bg-accent-soft text-foreground font-medium'
+                          : 'border-border bg-background text-muted-foreground'
+                      }`}
+                    >
+                      {pt.label[lang]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
+                {lang === 'ar'
+                  ? 'اختر اللغات (اللغة الأولى مشمولة، كل لغة إضافية +12,000 دج)'
+                  : 'Select Languages (1st included, each extra +12,000 DA)'}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {AVAILABLE_LANGUAGES.map((l) => {
+                  const checked = selectedLangs.includes(l.id);
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        if (checked && selectedLangs.length === 1) return;
+                        toggleItem(selectedLangs, setSelectedLangs, l.id);
+                      }}
+                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-colors ${
+                        checked
+                          ? 'border-accent bg-accent-soft text-foreground font-medium'
+                          : 'border-border bg-background text-muted-foreground'
+                      }`}
+                    >
+                      <span
+                        className={`inline-flex size-4 items-center justify-center rounded border ${
+                          checked ? 'border-accent bg-accent text-accent-foreground' : 'border-foreground/25'
+                        }`}
+                      >
+                        {checked && <Check className="size-3" />}
+                      </span>
+                      <span>{l.label[lang]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setProTranslation((p) => !p)}
+                className={`mt-3 flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-xs transition-colors ${
+                  proTranslation
+                    ? 'border-accent bg-accent-soft text-foreground font-medium'
+                    : 'border-border bg-background text-muted-foreground'
+                }`}
+              >
+                <span>
+                  {lang === 'ar'
+                    ? 'ترجمة احترافية للمحتوى (بدل توفيرها من العميل)'
+                    : 'Professional Content Translation'}
                 </span>
-                <span className="shrink-0 font-mono text-[11px]">+{formatAmount(addon.priceDzd)}</span>
+                <span className="font-mono text-[11px]">
+                  {proTranslation ? (lang === 'ar' ? 'مفعّل' : 'Enabled') : lang === 'ar' ? 'اختياري' : 'Optional'}
+                </span>
               </button>
-            );
-          })}
-        </div>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-5">
+            <div>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
+                {lang === 'ar' ? 'مستوى التصميم (اختيار واحد)' : 'Design Complexity (Single choice)'}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {DESIGN_LEVELS.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setDesignId(d.id)}
+                    className={`rounded-xl border px-3 py-2.5 text-start text-xs transition-colors ${
+                      designId === d.id
+                        ? 'border-accent bg-accent-soft text-foreground font-medium'
+                        : 'border-border bg-background text-muted-foreground'
+                    }`}
+                  >
+                    {d.label[lang]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
+                {lang === 'ar' ? 'الأنيميشن والتأثيرات البصرية' : 'Animations & Visual Effects'}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {ANIMATION_OPTIONS.map((a) => {
+                  const checked = selectedAnims.includes(a.id);
+                  return (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => toggleItem(selectedAnims, setSelectedAnims, a.id)}
+                      className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs transition-colors ${
+                        checked
+                          ? 'border-accent bg-accent-soft text-foreground font-medium'
+                          : 'border-border bg-background text-muted-foreground'
+                      }`}
+                    >
+                      <span>{a.label[lang]}</span>
+                      <span className="font-mono text-[11px]">+{fmt(a.priceDzd)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 4 && (
+          <div className="space-y-5">
+            <div>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
+                {lang === 'ar' ? 'ميزات الموقع والنظام' : 'Website & System Features'}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {WEBSITE_FEATURES.map((f) => {
+                  const checked = selectedFeatures.includes(f.id);
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => toggleItem(selectedFeatures, setSelectedFeatures, f.id)}
+                      className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs transition-colors ${
+                        checked
+                          ? 'border-accent bg-accent-soft text-foreground font-medium'
+                          : 'border-border bg-background text-muted-foreground'
+                      }`}
+                    >
+                      <span>{f.label[lang]}</span>
+                      <span className="font-mono text-[11px]">+{fmt(f.priceDzd)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
+                {lang === 'ar' ? 'ربط شركات التوصيل الجزائرية' : 'Algerian Delivery Integrations'}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {DELIVERY_INTEGRATIONS.map((d) => {
+                  const checked = selectedDelivery.includes(d.id);
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => toggleItem(selectedDelivery, setSelectedDelivery, d.id)}
+                      className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs transition-colors ${
+                        checked
+                          ? 'border-accent bg-accent-soft text-foreground font-medium'
+                          : 'border-border bg-background text-muted-foreground'
+                      }`}
+                    >
+                      <span>{d.label[lang]}</span>
+                      <span className="font-mono text-[11px]">+{fmt(d.priceDzd)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
+                {lang === 'ar' ? 'بوابات الدفع الإلكتروني (الدفع عند الاستلام مشمول)' : 'Payment Gateways (COD Included)'}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {PAYMENT_INTEGRATIONS.map((p) => {
+                  const checked = selectedPayments.includes(p.id);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => toggleItem(selectedPayments, setSelectedPayments, p.id)}
+                      className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs transition-colors ${
+                        checked
+                          ? 'border-accent bg-accent-soft text-foreground font-medium'
+                          : 'border-border bg-background text-muted-foreground'
+                      }`}
+                    >
+                      <span>{p.label[lang]}</span>
+                      <span className="font-mono text-[11px]">+{fmt(p.priceDzd)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 5 && (
+          <div className="space-y-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  {lang === 'ar' ? 'مستوى التعقيد' : 'Complexity Multiplier'}
+                </p>
+                <div className="grid gap-1.5">
+                  {COMPLEXITY_LEVELS.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setComplexityId(c.id)}
+                      className={`rounded-xl border px-3 py-2 text-start text-xs transition-colors ${
+                        complexityId === c.id
+                          ? 'border-accent bg-accent-soft text-foreground font-medium'
+                          : 'border-border bg-background text-muted-foreground'
+                      }`}
+                    >
+                      {c.label[lang]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  {lang === 'ar' ? 'أولوية التسليم' : 'Delivery Priority'}
+                </p>
+                <div className="grid gap-1.5">
+                  {DELIVERY_PRIORITIES.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setPriorityId(p.id)}
+                      className={`rounded-xl border px-3 py-2 text-start text-xs transition-colors ${
+                        priorityId === p.id
+                          ? 'border-accent bg-accent-soft text-foreground font-medium'
+                          : 'border-border bg-background text-muted-foreground'
+                      }`}
+                    >
+                      {p.label[lang]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 border-t border-border pt-4">
+              <div>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  {lang === 'ar' ? 'الاستضافة والنطاق (تكلفة سنوية)' : 'Hosting & Domain (Annual)'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setDomainCom((d) => !d)}
+                  className={`mb-2 flex w-full items-center justify-between rounded-xl border px-3 py-2 text-xs ${
+                    domainCom ? 'border-accent bg-accent-soft text-foreground font-medium' : 'border-border bg-background text-muted-foreground'
+                  }`}
+                >
+                  <span>{lang === 'ar' ? 'نطاق .com سنوي' : '.com Domain / year'}</span>
+                  <span className="font-mono text-[11px]">+{fmt(3000)}</span>
+                </button>
+                <div className="grid gap-1.5">
+                  {HOSTING_OPTIONS.map((h) => (
+                    <button
+                      key={h.id}
+                      type="button"
+                      onClick={() => setHostingId(h.id)}
+                      className={`rounded-xl border px-3 py-2 text-start text-xs ${
+                        hostingId === h.id
+                          ? 'border-accent bg-accent-soft text-foreground font-medium'
+                          : 'border-border bg-background text-muted-foreground'
+                      }`}
+                    >
+                      {h.label[lang]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  {lang === 'ar' ? 'الصيانة والدعم (تكلفة شهرية)' : 'Maintenance (Monthly)'}
+                </p>
+                <div className="grid gap-1.5">
+                  {MAINTENANCE_OPTIONS.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setMaintenanceId(m.id)}
+                      className={`rounded-xl border px-3 py-2 text-start text-xs ${
+                        maintenanceId === m.id
+                          ? 'border-accent bg-accent-soft text-foreground font-medium'
+                          : 'border-border bg-background text-muted-foreground'
+                      }`}
+                    >
+                      {m.label[lang]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Total & Apply */}
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-border pt-4">
-        <div>
-          <p className="text-xs text-muted-foreground">
-            {lang === 'ar'
-              ? 'التقدير الإجمالي (مبدئي)'
-              : lang === 'fr'
-                ? 'Estimation totale (indicative)'
-                : 'Estimated Total (Indicative)'}
-          </p>
-          <p className="text-xl font-bold text-accent tabular-nums">{formatAmount(totalDzd)}</p>
-          {currency === 'USDT' && (
-            <p className="text-[10px] text-muted-foreground">
+      {/* Live Quotation Summary Footer */}
+      <div className="mt-6 rounded-2xl border border-accent/25 bg-accent-soft/40 p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs text-muted-foreground">
               {lang === 'ar'
-                ? 'المبلغ بـ USDT تقديري وليس سعر صرف مضمون.'
-                : lang === 'fr'
-                  ? 'Équivalent USDT indicatif, non garanti.'
-                  : 'USDT amount is an indicative equivalent, not a guaranteed exchange quote.'}
+                ? `التقدير النهائي للتطوير (المدة: ~${calc.estDays} يوم)`
+                : `Final Development Estimate (~${calc.estDays} days)`}
             </p>
-          )}
-        </div>
+            <p className="text-2xl font-bold text-accent tabular-nums">
+              {service?.isCustomQuote ? (lang === 'ar' ? 'حسب العرض' : 'By Quote') : fmt(calc.finalOneTimeDzd)}
+            </p>
+            {(calc.annualRecurringDzd > 0 || calc.monthlyRecurringDzd > 0) && (
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {calc.annualRecurringDzd > 0 && `${lang === 'ar' ? 'سنوياً:' : 'Annual:'} ${fmt(calc.annualRecurringDzd)} `}
+                {calc.monthlyRecurringDzd > 0 && `• ${lang === 'ar' ? 'شهرياً:' : 'Monthly:'} ${fmt(calc.monthlyRecurringDzd)}`}
+              </p>
+            )}
+            {currency === 'USDT' && (
+              <p className="mt-0.5 text-[10px] text-muted-foreground">
+                {lang === 'ar'
+                  ? 'المبلغ بـ USDT تقديري وليس سعر صرف مضمون.'
+                  : 'USDT amount is an indicative equivalent only.'}
+              </p>
+            )}
+          </div>
 
-        <button
-          type="button"
-          onClick={() => onSelectEstimate(`${selectedService.label[lang]} — ${formatAmount(totalDzd)}`)}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-accent px-5 text-xs font-medium text-accent-foreground transition-opacity hover:opacity-90"
-        >
-          <span>
-            {lang === 'ar' ? 'اعتماد هذا التقدير في الطلب' : lang === 'fr' ? 'Appliquer au devis' : 'Apply to Request'}
-          </span>
-          <ArrowUpRight className="size-4" />
-        </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={resetAll}
+              title={lang === 'ar' ? 'إعادة تعيين' : 'Reset'}
+              className="inline-flex size-9 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground hover:text-foreground"
+            >
+              <RotateCcw className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleCopy}
+              title={lang === 'ar' ? 'نسخ العرض' : 'Copy Quote'}
+              className="inline-flex size-9 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground hover:text-foreground"
+            >
+              {copied ? <Check className="size-4 text-accent" /> : <Copy className="size-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              title={lang === 'ar' ? 'طباعة / PDF' : 'Print / PDF'}
+              className="inline-flex size-9 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground hover:text-foreground"
+            >
+              <Printer className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectEstimate(buildSummaryText())}
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-xs font-medium text-accent-foreground hover:opacity-90"
+            >
+              <span>{lang === 'ar' ? 'اعتماد في الطلب' : 'Apply to Request'}</span>
+              <ArrowUpRight className="size-3.5" />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
