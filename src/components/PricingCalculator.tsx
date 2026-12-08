@@ -1,5 +1,4 @@
 import {
-  ArrowUpRight,
   Check,
   Coins,
   Copy,
@@ -259,6 +258,11 @@ export function PricingCalculator({ lang, selectedPackage, onSelectEstimate }: P
     `${quoteRef} | ${service?.label[lang]} | ${selectedLangs.length} ${
       lang === 'ar' ? 'لغات' : 'Langs'
     } | ${fmt(calc.finalOneTimeDzd)}`;
+
+  useEffect(() => {
+    if (!enabled) return;
+    onSelectEstimate(buildSummaryText());
+  }, [enabled, service, selectedLangs.length, calc.finalOneTimeDzd, currency, lang]);
 
   const handleCopy = async () => {
     try {
@@ -789,14 +793,6 @@ export function PricingCalculator({ lang, selectedPackage, onSelectEstimate }: P
               className="inline-flex size-9 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground hover:text-foreground"
             >
               <Printer className="size-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectEstimate(buildSummaryText())}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-xs font-medium text-accent-foreground hover:opacity-90"
-            >
-              <span>{lang === 'ar' ? 'اعتماد في الطلب' : 'Apply to Request'}</span>
-              <ArrowUpRight className="size-3.5" />
             </button>
           </div>
         </div>
