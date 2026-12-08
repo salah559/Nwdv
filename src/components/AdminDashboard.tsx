@@ -64,6 +64,22 @@ interface AdminDashboardProps {
 type AdminTab = 'inquiries' | 'projects' | 'team';
 type StatusFilter = 'all' | InquiryStatus;
 
+const IMGBB_API_KEY = 'a31676fa2d36403c4ef5e813ca5ae571';
+
+async function uploadImageToImgBB(file: File): Promise<string> {
+  const formData = new FormData();
+  formData.append('image', file);
+  const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+    method: 'POST',
+    body: formData,
+  });
+  const json = await res.json();
+  if (!res.ok || !json?.success || !json?.data?.url) {
+    throw new Error(json?.error?.message || 'ImgBB upload failed');
+  }
+  return json.data.url as string;
+}
+
 interface ProjectFormState {
   title: string;
   category: string;
@@ -699,6 +715,8 @@ export function AdminDashboard({
   const [projectDrawerOpen, setProjectDrawerOpen] = useState(false);
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [projectForm, setProjectForm] = useState<ProjectFormState>(EMPTY_PROJECT_FORM);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
   const [projectFormError, setProjectFormError] = useState('');
   const [savingProject, setSavingProject] = useState(false);
   const [togglingProjectId, setTogglingProjectId] = useState<string | null>(null);
@@ -1948,9 +1966,34 @@ export function AdminDashboard({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-muted-foreground" htmlFor="proj-image">
-                    {copy.projectImageLabel}
-                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-medium text-muted-foreground" htmlFor="proj-image">
+                      {copy.projectImageLabel}
+                    </label>
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-muted">
+                      <span>{uploadingImage ? '...' : 'ImgBB +'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingImage}
+                        className="sr-only"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setUploadingImage(true);
+                          try {
+                            const url = await uploadImageToImgBB(file);
+                            setProjectForm((prev) => ({ ...prev, image: url }));
+                          } catch (err) {
+                            console.error(err);
+                          } finally {
+                            setUploadingImage(false);
+                            e.target.value = '';
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
                   <input
                     id="proj-image"
                     type="text"
@@ -1981,9 +2024,38 @@ export function AdminDashboard({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-muted-foreground" htmlFor="proj-gallery">
-                    {copy.projectGalleryLabel}
-                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-medium text-muted-foreground" htmlFor="proj-gallery">
+                      {copy.projectGalleryLabel}
+                    </label>
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-muted">
+                      <span>{uploadingGallery ? '...' : 'ImgBB +'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        disabled={uploadingGallery}
+                        className="sr-only"
+                        onChange={async (e) => {
+                          const files = Array.from(e.target.files ?? []);
+                          if (!files.length) return;
+                          setUploadingGallery(true);
+                          try {
+                            const urls = await Promise.all(files.map(uploadImageToImgBB));
+                            setProjectForm((prev) => ({
+                              ...prev,
+                              galleryText: [prev.galleryText.trim(), ...urls].filter(Boolean).join(', '),
+                            }));
+                          } catch (err) {
+                            console.error(err);
+                          } finally {
+                            setUploadingGallery(false);
+                            e.target.value = '';
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
                   <textarea
                     id="proj-gallery"
                     rows={2}

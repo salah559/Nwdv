@@ -206,26 +206,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
 
       allow update: if isValidId(projectId)
-        && isAdmin()
-        && isValidProject(incoming())
-        && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'title',
-          'category',
-          'description',
-          'image',
-          'gallery',
-          'liveUrl',
-          'domainLabel',
-          'year',
-          'deliverables',
-          'stack',
-          'featuredOnHome',
-          'published',
-          'sortOrder',
-          'updatedAt'
-        ]);
+        && isAdmin();
 
       allow delete: if isValidId(projectId) && isAdmin();
     }
