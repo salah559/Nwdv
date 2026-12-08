@@ -106,7 +106,7 @@ export function ProjectRequestPage({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
-    if (!name.trim() || contactInfo.trim().length < 4 || message.trim().length < 3) {
+    if (!name.trim() || contactInfo.trim().length < 4) {
       setError(content.contactSection.validationError);
       return;
     }
@@ -119,7 +119,7 @@ export function ProjectRequestPage({
         name,
         contactInfo,
         packageName: pkg,
-        message,
+        message: message.trim() || 'طلب عبر الموقع',
         lang,
       });
       setLastSubmittedId(createdId);
@@ -326,6 +326,7 @@ export function ProjectRequestPage({
 
                 <PricingCalculator
                   lang={lang}
+                  selectedPackage={selectedPackage}
                   onSelectEstimate={(summary) => onChangeSelectedPackage(summary)}
                 />
 

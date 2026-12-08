@@ -63,12 +63,13 @@ export function saveStoredExchangeRate(rate: number): ExchangeRateConfig {
 
 interface PricingCalculatorProps {
   lang: Lang;
+  selectedPackage?: string;
   onSelectEstimate: (summary: string) => void;
 }
 
 type Currency = 'DA' | 'USDT';
 
-export function PricingCalculator({ lang, onSelectEstimate }: PricingCalculatorProps) {
+export function PricingCalculator({ lang, selectedPackage, onSelectEstimate }: PricingCalculatorProps) {
   const [enabled, setEnabled] = useState<boolean>(false);
   const [step, setStep] = useState<number>(1);
   const [currency, setCurrency] = useState<Currency>('DA');
@@ -104,6 +105,27 @@ export function PricingCalculator({ lang, onSelectEstimate }: PricingCalculatorP
 
   useEffect(() => {
     const syncRate = () => setRateConfig(getStoredExchangeRate());
+    window.addEventListener('novaweb-rate-updated', syncRate);
+    window.addEventListener('storage', syncRate);
+    return () => {
+      window.removeEventListener('novaweb-rate-updated', syncRate);
+      window.removeEventListener('storage', syncRate);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedPackage) return;
+    const match = PRICING_SERVICES.find(
+      (s) =>
+        selectedPackage.includes(s.label.ar) ||
+        selectedPackage.includes(s.label.en) ||
+        selectedPackage.includes(s.label.fr),
+    );
+    if (match) {
+      setCategory(match.category);
+      setServiceId(match.id);
+    }
+  }, [selectedPackage]);
     window.addEventListener('novaweb-rate-updated', syncRate);
     window.addEventListener('storage', syncRate);
     return () => {
