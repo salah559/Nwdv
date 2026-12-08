@@ -1494,12 +1494,30 @@ export function AdminDashboard({
                               <td className="px-4 py-2.5 font-mono uppercase text-muted-foreground">
                                 {item.lang}
                               </td>
-                              <td className="px-4 py-2.5 whitespace-nowrap">
-                                <span
-                                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${STATUS_BADGE_STYLES[item.status]}`}
+                              <td className="px-4 py-2.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                <select
+                                  value={item.status}
+                                  onChange={async (e) => {
+                                    const nextStatus = e.target.value as InquiryStatus;
+                                    try {
+                                      await updateInquiryAdmin(item.id, {
+                                        status: nextStatus,
+                                        adminNote: item.adminNote ?? '',
+                                      });
+                                    } catch (err) {
+                                      console.error(err);
+                                    }
+                                  }}
+                                  className={`cursor-pointer rounded-lg border px-2 py-1 text-[11px] font-medium outline-none transition-colors ${STATUS_BADGE_STYLES[item.status]}`}
                                 >
-                                  {copy.statuses[item.status]}
-                                </span>
+                                  {(['new', 'in_review', 'contacted', 'completed', 'archived'] as InquiryStatus[]).map(
+                                    (st) => (
+                                      <option key={st} value={st} className="bg-card text-foreground">
+                                        {copy.statuses[st]}
+                                      </option>
+                                    ),
+                                  )}
+                                </select>
                               </td>
                               <td className="px-4 py-2.5 font-mono text-[11px] tabular-nums text-muted-foreground whitespace-nowrap">
                                 {formatTimestamp(item.createdAt, lang)}
