@@ -1,7 +1,8 @@
-import { CheckCircle2, CornerDownLeft, CornerDownRight, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { CheckCircle2, CornerDownLeft, CornerDownRight, Loader2, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Lang, StudioContent } from '../data/novawebData';
 import { NOVAWEB_CONTACT } from '../data/novawebData';
+import { submitProjectInquiry } from '../firebase';
 
 interface FaqAndContactSectionProps {
   content: StudioContent;
@@ -74,7 +75,9 @@ export function FaqAndContactSection({
   const [contactInfo, setContactInfo] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [lastSubmittedId, setLastSubmittedId] = useState('');
 
   const faqs = content.faqSection.items;
   const ArrowIcon = lang === 'ar' ? CornerDownLeft : CornerDownRight;
@@ -229,14 +232,38 @@ export function FaqAndContactSection({
     };
   }, [faqProgressRef, contactProgressRef]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || contactInfo.trim().length < 5 || message.trim().length < 6) {
+    if (submitting) return;
+    if (!name.trim() || contactInfo.trim().length < 4 || message.trim().length < 3) {
       setError(content.contactSection.validationError);
       return;
     }
+
     setError('');
-    setSubmitted(true);
+    setSubmitting(true);
+    try {
+      const pkg = selectedPackage.trim() || content.pricingSection.tiers[0]?.name || 'Custom Project';
+      const createdId = await submitProjectInquiry({
+        name,
+        contactInfo,
+        packageName: pkg,
+        message,
+        lang,
+      });
+      setLastSubmittedId(createdId);
+      setSubmitted(true);
+    } catch {
+      setError(
+        lang === 'en'
+          ? 'Could not send your brief right now. Please check your connection or reach us on WhatsApp.'
+          : lang === 'fr'
+            ? "Impossible d'envoyer votre demande pour le moment. Vérifiez votre connexion ou contactez-nous via WhatsApp."
+            : 'تعذر إرسال طلبك حالياً. يرجى التحقق من الاتصال أو مراسلتنا عبر واتساب.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // --- FAQ Choreography ---
@@ -250,14 +277,20 @@ export function FaqAndContactSection({
   const faqRightT = smoothstep(0.28, 0.56, faqP) * faqRetractCards;
 
   // --- Contact Choreography ---
-  const contRetractCards = 1 - smoothstep(0.8, 0.94, contactP);
-  const contRetractWires = 1 - smoothstep(0.84, 0.97, contactP);
-  const contRetractHub = 1 - smoothstep(0.88, 0.99, contactP);
+  const contRetractCards = 1 - smoothstep(0.84, 0.96, contactP);
+  const contRetractWires = 1 - smoothstep(0.86, 0.97, contactP);
+  const contRetractHub = 1 - smoothstep(0.89, 0.99, contactP);
 
-  const contHubT = smoothstep(0.02, 0.22, contactP) * contRetractHub;
-  const contHeaderT = smoothstep(0.06, 0.26, contactP) * contRetractCards;
-  const contWireT = smoothstep(0.14, 0.42, contactP) * contRetractWires;
-  const contCardT = smoothstep(0.26, 0.56, contactP) * contRetractCards;
+  const contHubT = smoothstep(0.02, 0.2, contactP) * contRetractHub;
+  const contHeaderT = smoothstep(0.05, 0.24, contactP) * contRetractCards;
+  const contWireT = smoothstep(0.1, 0.36, contactP) * contRetractWires;
+  const contCardT = smoothstep(0.16, 0.44, contactP) * contRetractCards;
+
+  const knownPackageValues = new Set<string>([
+    ...content.pricingSection.tiers.map((t) => t.name),
+    ...content.servicesCatalog.items.map((s) => s.title),
+    'Novaweb Profile',
+  ]);
 
   return (
     <>
@@ -724,7 +757,7 @@ export function FaqAndContactSection({
               className="grid grid-cols-2 items-stretch gap-5 lg:gap-7"
               style={{
                 opacity: contCardT,
-                pointerEvents: contCardT > 0.35 ? 'auto' : 'none',
+                pointerEvents: contCardT > 0.08 ? 'auto' : 'none',
               }}
             >
               {/* Left Card: Oran Studio Info + WhatsApp Direct */}
@@ -813,6 +846,11 @@ export function FaqAndContactSection({
                     <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
                       {content.contactSection.successBody}
                     </p>
+                    {lastSubmittedId && (
+                      <p className="mt-1 font-mono text-[11px] text-accent-ink" dir="ltr">
+                        #{lastSubmittedId.slice(0, 8).toUpperCase()}
+                      </p>
+                    )}
                     <div className="mt-4 flex flex-wrap gap-2.5">
                       <a
                         href={`${NOVAWEB_CONTACT.whatsappBase}?text=${encodeURIComponent(
@@ -829,6 +867,7 @@ export function FaqAndContactSection({
                         onClick={() => {
                           setSubmitted(false);
                           setMessage('');
+                          setLastSubmittedId('');
                         }}
                         className="inline-flex h-9 items-center rounded-full border border-border bg-card px-4 text-xs font-medium text-foreground hover:bg-muted"
                       >
@@ -844,7 +883,10 @@ export function FaqAndContactSection({
                       <input
                         type="text"
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          if (error) setError('');
+                        }}
                         placeholder={content.contactSection.namePlaceholder}
                         aria-label={content.contactSection.namePlaceholder}
                         className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground placeholder:text-muted-foreground transition-shadow focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:text-sm"
@@ -852,7 +894,10 @@ export function FaqAndContactSection({
                       <input
                         type="text"
                         value={contactInfo}
-                        onChange={(e) => setContactInfo(e.target.value)}
+                        onChange={(e) => {
+                          setContactInfo(e.target.value);
+                          if (error) setError('');
+                        }}
                         placeholder={content.contactSection.emailPlaceholder}
                         aria-label={content.contactSection.emailPlaceholder}
                         className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground placeholder:text-muted-foreground transition-shadow focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:text-sm"
@@ -866,6 +911,9 @@ export function FaqAndContactSection({
                         aria-label={content.contactSection.packageLabel}
                         className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground transition-shadow focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:text-sm"
                       >
+                        {selectedPackage && !knownPackageValues.has(selectedPackage) && (
+                          <option value={selectedPackage}>{selectedPackage}</option>
+                        )}
                         {content.pricingSection.tiers.map((t) => (
                           <option key={t.id} value={t.name}>
                             {t.name} ({t.timeline})
@@ -884,7 +932,10 @@ export function FaqAndContactSection({
                       <textarea
                         rows={2}
                         value={message}
-                        onChange={(e) => setMessage(e.target.value)}
+                        onChange={(e) => {
+                          setMessage(e.target.value);
+                          if (error) setError('');
+                        }}
                         placeholder={content.contactSection.messagePlaceholder}
                         aria-label={content.contactSection.messagePlaceholder}
                         className="w-full rounded-xl border border-border bg-card p-3 text-xs text-foreground placeholder:text-muted-foreground transition-shadow focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:text-sm"
@@ -899,9 +950,11 @@ export function FaqAndContactSection({
 
                     <button
                       type="submit"
-                      className="inline-flex h-10 w-full items-center justify-center rounded-full bg-foreground px-5 text-xs font-medium text-background transition-opacity hover:opacity-90 sm:text-sm"
+                      disabled={submitting}
+                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-65 sm:text-sm"
                     >
-                      {content.contactSection.submitLabel}
+                      {submitting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                      <span>{content.contactSection.submitLabel}</span>
                     </button>
                   </form>
                 )}
@@ -950,7 +1003,7 @@ export function FaqAndContactSection({
 
               <div
                 className="mt-2.5 grid w-full grid-cols-2 gap-1 rounded-xl bg-muted/95 p-1"
-                style={{ opacity: contCardT, pointerEvents: contCardT > 0.35 ? 'auto' : 'none' }}
+                style={{ opacity: contCardT, pointerEvents: contCardT > 0.08 ? 'auto' : 'none' }}
               >
                 <button
                   type="button"
@@ -977,7 +1030,7 @@ export function FaqAndContactSection({
               </div>
 
               <div
-                style={{ opacity: contCardT, pointerEvents: contCardT > 0.35 ? 'auto' : 'none' }}
+                style={{ opacity: contCardT, pointerEvents: contCardT > 0.08 ? 'auto' : 'none' }}
                 className="mt-2.5 min-h-0 w-full flex-1 overflow-y-auto rounded-[22px] border border-accent/45 bg-card p-4 shadow-[0_18px_46px_-24px_rgb(0_0_0/0.4)]"
               >
                 {mobileContactTab === 'studio' ? (
@@ -1025,6 +1078,11 @@ export function FaqAndContactSection({
                     <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                       {content.contactSection.successBody}
                     </p>
+                    {lastSubmittedId && (
+                      <p className="mt-1 font-mono text-[10px] text-accent-ink" dir="ltr">
+                        #{lastSubmittedId.slice(0, 8).toUpperCase()}
+                      </p>
+                    )}
                     <div className="mt-3 flex flex-wrap gap-2">
                       <a
                         href={`${NOVAWEB_CONTACT.whatsappBase}?text=${encodeURIComponent(
@@ -1041,6 +1099,7 @@ export function FaqAndContactSection({
                         onClick={() => {
                           setSubmitted(false);
                           setMessage('');
+                          setLastSubmittedId('');
                         }}
                         className="inline-flex h-9 items-center rounded-full border border-border bg-card px-4 text-xs font-medium text-foreground hover:bg-muted whitespace-nowrap"
                       >
@@ -1054,7 +1113,10 @@ export function FaqAndContactSection({
                       <input
                         type="text"
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          if (error) setError('');
+                        }}
                         placeholder={content.contactSection.namePlaceholder}
                         aria-label={content.contactSection.namePlaceholder}
                         className="h-9 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
@@ -1062,7 +1124,10 @@ export function FaqAndContactSection({
                       <input
                         type="text"
                         value={contactInfo}
-                        onChange={(e) => setContactInfo(e.target.value)}
+                        onChange={(e) => {
+                          setContactInfo(e.target.value);
+                          if (error) setError('');
+                        }}
                         placeholder={content.contactSection.emailPlaceholder}
                         aria-label={content.contactSection.emailPlaceholder}
                         className="h-9 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
@@ -1074,6 +1139,9 @@ export function FaqAndContactSection({
                       aria-label={content.contactSection.packageLabel}
                       className="h-9 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground focus:border-accent focus:outline-none"
                     >
+                      {selectedPackage && !knownPackageValues.has(selectedPackage) && (
+                        <option value={selectedPackage}>{selectedPackage}</option>
+                      )}
                       {content.pricingSection.tiers.map((t) => (
                         <option key={t.id} value={t.name}>
                           {t.name} ({t.timeline})
@@ -1089,7 +1157,10 @@ export function FaqAndContactSection({
                     <textarea
                       rows={2}
                       value={message}
-                      onChange={(e) => setMessage(e.target.value)}
+                      onChange={(e) => {
+                        setMessage(e.target.value);
+                        if (error) setError('');
+                      }}
                       placeholder={content.contactSection.messagePlaceholder}
                       aria-label={content.contactSection.messagePlaceholder}
                       className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
@@ -1101,9 +1172,11 @@ export function FaqAndContactSection({
                     )}
                     <button
                       type="submit"
-                      className="inline-flex h-9 w-full items-center justify-center rounded-full bg-foreground px-4 text-xs font-medium text-background"
+                      disabled={submitting}
+                      className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-foreground px-4 text-xs font-medium text-background disabled:cursor-not-allowed disabled:opacity-65"
                     >
-                      {content.contactSection.submitLabel}
+                      {submitting && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
+                      <span>{content.contactSection.submitLabel}</span>
                     </button>
                   </form>
                 )}

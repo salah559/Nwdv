@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { AdminDashboard } from './components/AdminDashboard';
 import { ClosingStageAndFooter } from './components/ClosingStageAndFooter';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { FaqAndContactSection } from './components/FaqAndContactSection';
 import { HeroStage } from './components/HeroStage';
 import { Navbar } from './components/Navbar';
@@ -27,10 +29,18 @@ const mixPose = (a: LogoJourneyPose, b: LogoJourneyPose, t: number): LogoJourney
   rotDeg: lerp(a.rotDeg, b.rotDeg, t),
 });
 
+const isAdminLocation = () => {
+  if (typeof window === 'undefined') return false;
+  const hash = window.location.hash.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  return hash === '#admin' || params.get('admin') === '1' || window.location.pathname === '/admin';
+};
+
 export default function App() {
   const [lang, setLang] = useState<Lang>('ar');
   const [isDark, setIsDark] = useState(false);
   const [accent] = useState<AccentTheme>('jade');
+  const [isAdminView, setIsAdminView] = useState<boolean>(isAdminLocation);
   const [selectedPackage, setSelectedPackage] = useState('');
   const [activeProject, setActiveProject] = useState<ProjectCaseStudy | null>(null);
   const [activeSection, setActiveSection] = useState<ActiveSectionId>('top');
@@ -149,6 +159,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const syncAdminFromUrl = () => setIsAdminView(isAdminLocation());
+    window.addEventListener('hashchange', syncAdminFromUrl);
+    window.addEventListener('popstate', syncAdminFromUrl);
+    return () => {
+      window.removeEventListener('hashchange', syncAdminFromUrl);
+      window.removeEventListener('popstate', syncAdminFromUrl);
+    };
+  }, []);
+
+  useEffect(() => {
     const root = document.documentElement;
     root.lang = lang;
     root.dir = content.dir;
@@ -160,8 +180,46 @@ export default function App() {
     }
   }, [lang, content.dir, accent, isDark]);
 
+  const openAdmin = () => {
+    if (typeof window !== 'undefined') {
+      window.history.pushState(null, '', '#admin');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    setIsAdminView(true);
+  };
+
+  const exitAdmin = () => {
+    if (typeof window !== 'undefined') {
+      const cleanUrl = window.location.pathname === '/admin' ? '/' : window.location.pathname;
+      window.history.replaceState(null, '', cleanUrl);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    setIsAdminView(false);
+  };
+
+  if (isAdminView) {
+    return (
+      <ErrorBoundary
+        fallbackTitle={lang === 'ar' ? 'حدث خطأ غير متوقع' : lang === 'fr' ? 'Une erreur est survenue' : 'Something went wrong'}
+        retryLabel={lang === 'ar' ? 'إعادة المحاولة' : lang === 'fr' ? 'Réessayer' : 'Try again'}
+      >
+        <AdminDashboard
+          lang={lang}
+          onChangeLang={setLang}
+          isDark={isDark}
+          onToggleDark={() => setIsDark((prev) => !prev)}
+          onExitAdmin={exitAdmin}
+        />
+      </ErrorBoundary>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-accent-soft selection:text-accent-ink">
+    <ErrorBoundary
+      fallbackTitle={lang === 'ar' ? 'حدث خطأ غير متوقع' : lang === 'fr' ? 'Une erreur est survenue' : 'Something went wrong'}
+      retryLabel={lang === 'ar' ? 'إعادة المحاولة' : lang === 'fr' ? 'Réessayer' : 'Try again'}
+    >
+      <div className="min-h-screen bg-background text-foreground selection:bg-accent-soft selection:text-accent-ink">
       <Navbar
         content={content}
         lang={lang}
@@ -241,6 +299,7 @@ export default function App() {
           onToggleDark={() => setIsDark((prev) => !prev)}
           accent={accent}
           closingProgressRef={closingProgressRef}
+          onOpenAdmin={openAdmin}
         />
       </main>
 
@@ -250,6 +309,7 @@ export default function App() {
         lang={lang}
         onClose={() => setActiveProject(null)}
       />
-    </div>
+      </div>
+    </ErrorBoundary>
   );
 }

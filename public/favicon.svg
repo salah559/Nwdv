@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <rect width="32" height="32" rx="8" fill="#070a09" />
+  <rect x="0.6" y="0.6" width="30.8" height="30.8" rx="7.4" stroke="#52e5ab" stroke-opacity="0.32" stroke-width="1.2" />
+  <g transform="translate(2.4 2.4) scale(0.85)">
+    <path d="M6 7.5H9.2L16 24.5H12.8Z" fill="#52e5ab" />
+    <path d="M16 7.5H19.2L26 24.5H22.8Z" fill="#52e5ab" />
+    <path d="M2.8 24.5L6 7.5H9.2L6 24.5Z" fill="#ffffff" />
+    <path d="M12.8 24.5L16 7.5H19.2L16 24.5Z" fill="#ffffff" />
+    <path d="M22.8 24.5L26 7.5H29.2L26 24.5Z" fill="#ffffff" />
+  </g>
+</svg>

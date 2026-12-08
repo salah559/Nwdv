@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "ProjectInquiry": {
+      "title": "ProjectInquiry",
+      "description": "A client project inquiry submitted from the Novaweb contact brief form.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Client full name or company name."
+        },
+        "contactInfo": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 160,
+          "description": "Client phone number, WhatsApp number, or email address."
+        },
+        "packageName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Selected Novaweb package or service category."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 2500,
+          "description": "Project goals, scope, and timeline details."
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["ar", "en", "fr"],
+          "description": "Active interface language when the inquiry was submitted."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "in_review", "contacted", "completed", "archived"],
+          "description": "Workflow state managed by studio admins."
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Internal studio follow-up notes managed by admins."
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Submission origin identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of inquiry submission."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "name",
+        "contactInfo",
+        "packageName",
+        "message",
+        "lang",
+        "status",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Novaweb studio administrator account record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "description": "Verified administrator Google email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Assigned role."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the administrator who created this record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["email", "role", "addedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/inquiries/{inquiryId}": {
+      "schema": {
+        "$ref": "#/entities/ProjectInquiry"
+      },
+      "description": "Publicly creatable project inquiry briefs; strictly restricted to verified admins for read, list, update, and delete."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "RBAC administrator registry used alongside the verified bootstrapped studio admin."
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { MessageCircle, Moon, Sun } from 'lucide-react';
+import { MessageCircle, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { AccentTheme, Lang, StudioContent } from '../data/novawebData';
 import { NOVAWEB_CONTACT } from '../data/novawebData';
@@ -14,6 +14,7 @@ interface ClosingStageAndFooterProps {
   onToggleDark: () => void;
   accent: AccentTheme;
   closingProgressRef: React.RefObject<number>;
+  onOpenAdmin?: () => void;
 }
 
 export function ClosingStageAndFooter({
@@ -23,6 +24,7 @@ export function ClosingStageAndFooter({
   isDark,
   onToggleDark,
   closingProgressRef,
+  onOpenAdmin,
 }: ClosingStageAndFooterProps) {
   const stageRef = useRef<HTMLElement>(null);
   const [copyOpacity, setCopyOpacity] = useState(0);
@@ -271,6 +273,17 @@ export function ClosingStageAndFooter({
                 {isDark ? <Sun className="size-3.5" aria-hidden="true" /> : <Moon className="size-3.5" aria-hidden="true" />}
                 <span>{isDark ? content.dock.dayLabel : content.dock.nightLabel}</span>
               </button>
+
+              {onOpenAdmin && (
+                <button
+                  type="button"
+                  onClick={onOpenAdmin}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground hover:bg-muted"
+                >
+                  <ShieldCheck className="size-3.5" aria-hidden="true" />
+                  <span>{lang === 'ar' ? 'الإدارة' : 'Admin'}</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
