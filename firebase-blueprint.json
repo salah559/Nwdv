@@ -2,7 +2,7 @@
   "entities": {
     "ProjectInquiry": {
       "title": "ProjectInquiry",
-      "description": "A client project inquiry submitted from the Novaweb contact brief form.",
+      "description": "A client project inquiry submitted from the Novaweb project request page.",
       "type": "object",
       "properties": {
         "name": {
@@ -75,7 +75,7 @@
     },
     "AdminUser": {
       "title": "AdminUser",
-      "description": "Authorized Novaweb studio administrator account record keyed by Firebase Auth UID.",
+      "description": "Authorized Novaweb studio administrator account record keyed by lowercase Google email.",
       "type": "object",
       "properties": {
         "email": {
@@ -93,8 +93,8 @@
         "addedBy": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 128,
-          "description": "UID of the administrator who created this record."
+          "maxLength": 160,
+          "description": "Email or UID of the administrator who created this record."
         },
         "createdAt": {
           "type": "string",
@@ -103,6 +103,91 @@
         }
       },
       "required": ["email", "role", "addedBy", "createdAt"]
+    },
+    "PortfolioProject": {
+      "title": "PortfolioProject",
+      "description": "Showcase project managed by admins and selectively featured on the home page.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1500
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "gallery": {
+          "type": "array"
+        },
+        "liveUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "domainLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "year": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 12
+        },
+        "deliverables": {
+          "type": "array"
+        },
+        "stack": {
+          "type": "array"
+        },
+        "featuredOnHome": {
+          "type": "boolean"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "description",
+        "image",
+        "gallery",
+        "liveUrl",
+        "domainLabel",
+        "year",
+        "deliverables",
+        "stack",
+        "featuredOnHome",
+        "published",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -112,11 +197,17 @@
       },
       "description": "Publicly creatable project inquiry briefs; strictly restricted to verified admins for read, list, update, and delete."
     },
-    "/admins/{adminId}": {
+    "/admins/{adminEmail}": {
       "schema": {
         "$ref": "#/entities/AdminUser"
       },
-      "description": "RBAC administrator registry used alongside the verified bootstrapped studio admin."
+      "description": "Email-keyed RBAC administrator registry used alongside the verified bootstrapped studio admin."
+    },
+    "/projects/{projectId}": {
+      "schema": {
+        "$ref": "#/entities/PortfolioProject"
+      },
+      "description": "Portfolio case studies managed exclusively by admins; published items are publicly readable and featured items render on the home page."
     }
   }
 }

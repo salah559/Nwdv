@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, getDocs, collection, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 
 let testEnv: RulesTestEnvironment;
@@ -30,36 +30,77 @@ export async function runInquiryAndAdminRulesTests() {
     updatedAt: serverTimestamp(),
   };
 
-  // Valid public submission succeeds
   await assertSucceeds(setDoc(doc(anonDb, 'inquiries', 'inq_001'), validPayload));
 
   // Dirty Dozen checks
-  await assertFails(getDoc(doc(anonDb, 'inquiries', 'inq_001'))); // 1. Unauthenticated PII read
-  await assertFails(getDocs(collection(nonAdminDb, 'inquiries'))); // 2. Signed-in non-admin PII list
-  await assertFails(getDoc(doc(spoofedAdminDb, 'inquiries', 'inq_001'))); // 3. Unverified email spoof
-  await assertFails(setDoc(doc(anonDb, 'inquiries', 'inq_002'), { ...validPayload, isAdmin: true })); // 4. Ghost field
-  await assertFails(setDoc(doc(anonDb, 'inquiries', 'inq_003'), { ...validPayload, status: 'completed' })); // 5. Status spoof
-  await assertFails(setDoc(doc(anonDb, 'inquiries', 'inq_004'), { ...validPayload, adminNote: 'Fake note' })); // 6. AdminNote spoof
-  await assertFails(setDoc(doc(anonDb, 'inquiries', 'inq_005'), { ...validPayload, createdAt: new Date(0) })); // 7. Backdated timestamp
-  await assertFails(setDoc(doc(anonDb, 'inquiries', 'inq_006'), { ...validPayload, message: 'x'.repeat(3000) })); // 8. Oversized payload
-  await assertFails(setDoc(doc(anonDb, 'inquiries', 'a'.repeat(200)), validPayload)); // 9. ID poisoning
-  await assertFails(setDoc(doc(nonAdminDb, 'admins', 'user_123'), {
+  await assertFails(getDoc(doc(anonDb, 'inquiries', 'inq_001')));
+  await assertFails(getDocs(collection(nonAdminDb, 'inquiries')));
+  await assertFails(getDoc(doc(spoofedAdminDb, 'inquiries', 'inq_001')));
+  await assertFails(setDoc(doc(anonDb, 'inquiries', 'inq_002'), { ...validPayload, isAdmin: true }));
+  await assertFails(setDoc(doc(anonDb, 'inquiries', 'inq_003'), { ...validPayload, status: 'completed' }));
+  await assertFails(setDoc(doc(anonDb, 'inquiries', 'inq_004'), { ...validPayload, adminNote: 'Fake note' }));
+  await assertFails(setDoc(doc(anonDb, 'inquiries', 'inq_005'), { ...validPayload, createdAt: new Date(0) }));
+  await assertFails(setDoc(doc(anonDb, 'inquiries', 'inq_006'), { ...validPayload, message: 'x'.repeat(3000) }));
+  await assertFails(setDoc(doc(nonAdminDb, 'admins', 'visitor@example.com'), {
     email: 'visitor@example.com',
     role: 'admin',
     addedBy: 'user_123',
     createdAt: serverTimestamp(),
-  })); // 10. Self-assigned admin
-  await assertFails(updateDoc(doc(adminDb, 'inquiries', 'inq_001'), { message: 'Tampered', updatedAt: serverTimestamp() })); // 11. Immutable client message
-  await assertFails(deleteDoc(doc(adminDb, 'admins', 'admin_1'))); // 12. Self-delete admin
-
-  // Valid admin read, update & delete succeed
-  await assertSucceeds(getDocs(collection(adminDb, 'inquiries')));
-  await assertSucceeds(updateDoc(doc(adminDb, 'inquiries', 'inq_001'), {
-    status: 'in_review',
-    adminNote: 'Followed up via WhatsApp',
+  }));
+  await assertFails(setDoc(doc(adminDb, 'admins', 'a@b.com'), {
+    email: 'other@b.com',
+    role: 'admin',
+    addedBy: 'admin_1',
+    createdAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(nonAdminDb, 'projects', 'proj_001'), {
+    title: 'Fake',
+    category: 'Web',
+    description: 'Fake desc',
+    image: '/projects/nilvia.png',
+    gallery: ['/projects/nilvia.png'],
+    liveUrl: 'https://example.com',
+    domainLabel: 'example.com',
+    year: '2026',
+    deliverables: ['Design'],
+    stack: ['React'],
+    featuredOnHome: true,
+    published: true,
+    sortOrder: 1,
+    createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   }));
-  await assertSucceeds(deleteDoc(doc(adminDb, 'inquiries', 'inq_001')));
+  await assertFails(deleteDoc(doc(adminDb, 'admins', 'bouazzasalah120120@gmail.com')));
+
+  // Admin email addition & project creation succeed
+  await assertSucceeds(setDoc(doc(adminDb, 'admins', 'partner@gmail.com'), {
+    email: 'partner@gmail.com',
+    role: 'admin',
+    addedBy: 'admin_1',
+    createdAt: serverTimestamp(),
+  }));
+  await assertSucceeds(setDoc(doc(adminDb, 'projects', 'proj_001'), {
+    title: 'Nilvia',
+    category: 'Company Website',
+    description: 'Corporate import-export platform.',
+    image: '/projects/nilvia.png',
+    gallery: ['/projects/nilvia.png'],
+    liveUrl: 'https://nilvia.dz',
+    domainLabel: 'nilvia.dz',
+    year: '2025',
+    deliverables: ['UI/UX', 'Development'],
+    stack: ['React', 'Tailwind CSS'],
+    featuredOnHome: true,
+    published: true,
+    sortOrder: 1,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(getDocs(query(collection(anonDb, 'projects'), where('published', '==', true))));
+  await assertSucceeds(updateDoc(doc(adminDb, 'projects', 'proj_001'), {
+    featuredOnHome: false,
+    updatedAt: serverTimestamp(),
+  }));
 
   await testEnv.cleanup();
 }

@@ -1,7 +1,6 @@
 import { ArrowUpRight, Check } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PricingTier, StudioContent } from '../data/novawebData';
-import { scrollToSection } from '../utils/scrollToSection';
 
 interface PricingSectionProps {
   content: StudioContent;
@@ -396,7 +395,6 @@ export function PricingSection({
                   popularLabel={content.pricingSection.popularLabel}
                   onSelect={() => {
                     onSelectTier(tier.name);
-                    scrollToSection('#contact');
                   }}
                 />
               </div>
@@ -508,7 +506,6 @@ export function PricingSection({
                   compact
                   onSelect={() => {
                     onSelectTier(activeMobileTier.name);
-                    scrollToSection('#contact');
                   }}
                 />
               </div>

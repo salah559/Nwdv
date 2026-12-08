@@ -7,7 +7,9 @@ import { scrollToSection } from '../utils/scrollToSection';
 interface ProjectWindowsProps {
   content: StudioContent;
   hubProgressRef: React.RefObject<number>;
+  featuredProjects?: ProjectCaseStudy[] | null;
   onOpenProject: (project: ProjectCaseStudy) => void;
+  onOpenAllProjects?: () => void;
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -139,13 +141,15 @@ function ProjectNodeCard({
 export function ProjectWindows({
   content,
   hubProgressRef,
+  featuredProjects = null,
   onOpenProject,
+  onOpenAllProjects,
 }: ProjectWindowsProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const [progress, setProgress] = useState(0);
   const [manualMobileIdx, setManualMobileIdx] = useState<number | null>(null);
 
-  const projects = content.projectsSection.items;
+  const projects = (featuredProjects !== null ? featuredProjects : content.projectsSection.items).slice(0, 3);
   const pNilvia = projects[0];
   const pAmbAdhesifs = projects[1];
   const pLakasbarts = projects[2];
@@ -186,13 +190,14 @@ export function ProjectWindows({
   const topNodesT = smoothstep(0.38, 0.64, progress) * retractNodes;
   const bottomNodesT = smoothstep(0.46, 0.72, progress) * retractNodes;
 
-  // Mobile showcase advances through the 3 projects on scroll unless manually tapped
+  // Mobile showcase advances through featured projects on scroll unless manually tapped
+  const safeCount = Math.max(projects.length, 1);
   const scrollMobileIdx = Math.min(
-    projects.length - 1,
-    Math.max(0, Math.floor(clamp01((progress - 0.32) / 0.48) * projects.length)),
+    safeCount - 1,
+    Math.max(0, Math.floor(clamp01((progress - 0.32) / 0.48) * safeCount)),
   );
-  const activeMobileIdx = manualMobileIdx !== null ? manualMobileIdx : scrollMobileIdx;
-  const activeMobileProject = projects[activeMobileIdx] ?? projects[0];
+  const activeMobileIdx = Math.min(manualMobileIdx !== null ? manualMobileIdx : scrollMobileIdx, safeCount - 1);
+  const activeMobileProject = projects[activeMobileIdx];
   const mobileCardT = smoothstep(0.22, 0.44, progress) * retractNodes;
 
   return (
@@ -476,14 +481,30 @@ export function ProjectWindows({
                 ))}
               </ul>
 
-              <button
-                type="button"
-                onClick={() => scrollToSection('#services')}
-                className="mt-3 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-full bg-foreground px-3 text-[11.5px] font-medium text-background transition-opacity hover:opacity-90"
-              >
-                <span>{studioCard.ctaLabel}</span>
-                <HugeiconsIcon icon={ArrowUpRight01Icon} size={13} strokeWidth={2} />
-              </button>
+              <div className="mt-3 flex flex-col gap-1.5">
+                {onOpenAllProjects && (
+                  <button
+                    type="button"
+                    onClick={onOpenAllProjects}
+                    className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-full bg-foreground px-3 text-[11.5px] font-medium text-background transition-opacity hover:opacity-90"
+                  >
+                    <span>{content.hero.seeInAction}</span>
+                    <HugeiconsIcon icon={ArrowUpRight01Icon} size={13} strokeWidth={2} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('#services')}
+                  className={`inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-full px-3 text-[11.5px] font-medium transition-opacity hover:opacity-90 ${
+                    onOpenAllProjects
+                      ? 'border border-border bg-background text-foreground'
+                      : 'bg-foreground text-background'
+                  }`}
+                >
+                  <span>{studioCard.ctaLabel}</span>
+                  <HugeiconsIcon icon={ArrowUpRight01Icon} size={13} strokeWidth={2} />
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -527,28 +548,47 @@ export function ProjectWindows({
               {content.projectsSection.heading}
             </h2>
 
-            {/* Mobile 3-Project Tab Switcher */}
+            {/* Mobile Dynamic Featured Project Tab Switcher + All Projects Shortcut */}
             <div
-              className="mt-2.5 grid w-full grid-cols-3 gap-1 rounded-xl bg-muted/95 p-1"
+              className="mt-2.5 flex w-full items-center gap-1.5"
               style={{ opacity: mobileCardT, pointerEvents: mobileCardT > 0.35 ? 'auto' : 'none' }}
             >
-              {projects.map((p, idx) => {
-                const isActive = idx === activeMobileIdx;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setManualMobileIdx(idx)}
-                    className={`h-8 truncate rounded-lg px-2 text-[11.5px] font-medium transition-colors ${
-                      isActive
-                        ? 'bg-card text-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {p.title.split('(')[0].trim()}
-                  </button>
-                );
-              })}
+              {projects.length > 0 && (
+                <div
+                  className={`grid flex-1 gap-1 rounded-xl bg-muted/95 p-1 ${
+                    projects.length === 1 ? 'grid-cols-1' : projects.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
+                  }`}
+                >
+                  {projects.map((p, idx) => {
+                    const isActive = idx === activeMobileIdx;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setManualMobileIdx(idx)}
+                        className={`h-8 truncate rounded-lg px-2 text-[11.5px] font-medium transition-colors ${
+                          isActive
+                            ? 'bg-card text-foreground shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {p.title.split('(')[0].trim()}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {onOpenAllProjects && (
+                <button
+                  type="button"
+                  onClick={onOpenAllProjects}
+                  aria-label={content.hero.seeInAction}
+                  title={content.hero.seeInAction}
+                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-xs"
+                >
+                  <HugeiconsIcon icon={ArrowUpRight01Icon} size={15} strokeWidth={2} />
+                </button>
+              )}
             </div>
 
             {/* Spacious Flagship Project Showcase Card */}

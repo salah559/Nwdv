@@ -10,7 +10,6 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowUpRight, Check } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ServiceCategoryKey, StudioContent } from '../data/novawebData';
-import { scrollToSection } from '../utils/scrollToSection';
 
 interface ServicesCatalogSectionProps {
   content: StudioContent;
@@ -390,7 +389,6 @@ export function ServicesCatalogSection({
                         onClick={(e) => {
                           e.stopPropagation();
                           onSelectService(service.title);
-                          scrollToSection('#contact');
                         }}
                         className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-foreground px-3 text-[11px] font-medium text-background whitespace-nowrap transition-opacity hover:opacity-90"
                       >
@@ -478,7 +476,6 @@ export function ServicesCatalogSection({
                         onClick={(e) => {
                           e.stopPropagation();
                           onSelectService(service.title);
-                          scrollToSection('#contact');
                         }}
                         className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-foreground px-3 text-[11px] font-medium text-background whitespace-nowrap transition-opacity hover:opacity-90"
                       >
@@ -635,7 +632,6 @@ export function ServicesCatalogSection({
                     type="button"
                     onClick={() => {
                       onSelectService(activeMobileService.title);
-                      scrollToSection('#contact');
                     }}
                     className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-foreground px-3.5 text-xs font-medium text-background whitespace-nowrap"
                   >

@@ -3,7 +3,7 @@ export type AccentTheme = 'jade' | 'sky' | 'ember' | 'rose';
 export type ServiceCategoryKey = 'all' | 'web' | 'commerce' | 'apps';
 
 export interface ProjectCaseStudy {
-  id: 'nilvia' | 'ambadhesifs' | 'lakasbarts';
+  id: string;
   title: string;
   category: string;
   description: string;
@@ -14,6 +14,9 @@ export interface ProjectCaseStudy {
   year: string;
   deliverables: string[];
   stack: string[];
+  featuredOnHome?: boolean;
+  published?: boolean;
+  sortOrder?: number;
 }
 
 export interface ProcessStep {

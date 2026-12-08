@@ -2,7 +2,13 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   Check,
+  Edit3,
+  Eye,
+  EyeOff,
+  FolderKanban,
+  Home,
   Inbox,
   Loader2,
   LogOut,
@@ -13,6 +19,7 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Sun,
   Trash2,
   UserPlus,
@@ -23,19 +30,26 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Lang } from '../data/novawebData';
 import { NOVAWEB_CONTACT } from '../data/novawebData';
 import {
-  addAdminRecord,
+  addAdminByEmail,
   type AdminUserRecord,
   auth,
   BOOTSTRAPPED_ADMIN_EMAIL,
   checkIsUserAdmin,
+  createProjectAdmin,
+  deleteAdminByEmail,
   deleteInquiryAdmin,
+  deleteProjectAdmin,
   type InquiryStatus,
   listAdmins,
+  type PortfolioProjectInput,
+  type PortfolioProjectRecord,
   type ProjectInquiryRecord,
   signInWithGoogleAdmin,
   signOutAdmin,
+  subscribeAllProjectsAdmin,
   subscribeInquiries,
   updateInquiryAdmin,
+  updateProjectAdmin,
 } from '../firebase';
 import { NovawebLogo } from './NovawebLogo';
 
@@ -47,8 +61,156 @@ interface AdminDashboardProps {
   onExitAdmin: () => void;
 }
 
-type AdminTab = 'inquiries' | 'team';
+type AdminTab = 'inquiries' | 'projects' | 'team';
 type StatusFilter = 'all' | InquiryStatus;
+
+interface ProjectFormState {
+  title: string;
+  category: string;
+  description: string;
+  image: string;
+  galleryText: string;
+  liveUrl: string;
+  domainLabel: string;
+  year: string;
+  deliverablesText: string;
+  stackText: string;
+  featuredOnHome: boolean;
+  published: boolean;
+  sortOrder: number;
+}
+
+const IMAGE_PRESETS = [
+  { label: 'Nilvia', path: '/projects/nilvia.png' },
+  { label: 'AMB Adhésifs', path: '/projects/ambadhesifs.png' },
+  { label: 'Lakasbarts', path: '/projects/lakasbarts.png' },
+  { label: 'Bilal Quincaillerie', path: '/projects/bilalquincaillerie.png' },
+  { label: 'Prodeals', path: '/projects/prodeals.png' },
+] as const;
+
+const DEFAULT_SEED_PROJECTS: PortfolioProjectInput[] = [
+  {
+    title: 'Nilvia',
+    category: 'موقع شركة (Company Website)',
+    description: 'شركة جزائرية متخصصة في الاستيراد والتصدير — بوابة مؤسسية لعرض الخدمات التجارية والتواصل الدولي.',
+    image: '/projects/nilvia.png',
+    gallery: ['/projects/nilvia.png', '/projects/nilvia-1.png', '/projects/nilvia-2.png', '/projects/nilvia-3.png'],
+    liveUrl: 'https://nilvialilmokayathaelalami.dz',
+    domainLabel: 'nilvialilmokayathaelalami.dz',
+    year: '2026',
+    deliverables: [
+      'تصميم مؤسسي احترافي يعكس نشاط الاستيراد والتصدير',
+      'عرض منظم للخدمات التجارية واللوجستية',
+      'تهيئة لمحركات البحث وسرعة التصفح على جميع الأجهزة',
+    ],
+    stack: ['React', 'Tailwind CSS', 'SEO'],
+    featuredOnHome: true,
+    published: true,
+    sortOrder: 1,
+  },
+  {
+    title: 'AMB Adhésifs (Gluesta)',
+    category: 'موقع صناعي وتجاري (Industrial B2B)',
+    description: 'مصنع جزائري متخصص في صناعة وتسويق المواد اللاصقة عالية الأداء للمحترفين والحرفيين منذ 2018.',
+    image: '/projects/ambadhesifs.png',
+    gallery: [
+      '/projects/ambadhesifs.png',
+      '/projects/ambadhesifs-1.png',
+      '/projects/ambadhesifs-2.png',
+      '/projects/ambadhesifs-3.png',
+    ],
+    liveUrl: 'https://www.ambadhesifs.com/',
+    domainLabel: 'ambadhesifs.com',
+    year: '2026',
+    deliverables: [
+      'واجهة متعددة اللغات (FR / EN / AR) لعرض منتجات Gluesta',
+      'كتالوج تفصيلي لأكثر من 50 منتجاً صناعياً وتجارياً',
+      'بنية سريعة ومتجاوبة مع طلب عروض الأسعار المباشر',
+    ],
+    stack: ['React', 'Tailwind CSS', 'Multi-Language'],
+    featuredOnHome: true,
+    published: true,
+    sortOrder: 2,
+  },
+  {
+    title: 'Lakasbarts',
+    category: 'موقع ثقافي (Culture Website)',
+    description: 'منصة ثقافية جزائرية تبرز الفن والتراث الثقافي بهوية بصرية أنيقة وتجربة استكشاف سلسة.',
+    image: '/projects/lakasbarts.png',
+    gallery: [
+      '/projects/lakasbarts.png',
+      '/projects/lakasbarts-1.png',
+      '/projects/lakasbarts-2.png',
+      '/projects/lakasbarts-3.png',
+    ],
+    liveUrl: 'https://lakasbarts.com/index.html',
+    domainLabel: 'lakasbarts.com',
+    year: '2026',
+    deliverables: [
+      'هوية بصرية ثقافية تبرز المحتوى الفني الجزائري',
+      'تنسيق تحريري مريح للقراءة واستعراض المعارض',
+      'تصميم متجاوب وأداء خفيف عبر المتصفحات',
+    ],
+    stack: ['HTML5 / CSS3', 'Responsive Design', 'Editorial UI'],
+    featuredOnHome: true,
+    published: true,
+    sortOrder: 3,
+  },
+  {
+    title: 'Bilal Quincaillerie',
+    category: 'متجر إلكتروني (E-Commerce)',
+    description: 'منصة تجارة إلكترونية لبيع العدد المهنية ومواد البناء والعتاد مع بحث سريع وتصنيف واضح للمنتجات.',
+    image: '/projects/bilalquincaillerie.png',
+    gallery: ['/projects/bilalquincaillerie.png'],
+    liveUrl: 'https://novawebdv.com',
+    domainLabel: 'bilalquincaillerie.dz',
+    year: '2026',
+    deliverables: [
+      'كتالوج منتجات منظم مع بحث وتصفية حسب الفئة',
+      'سلة مشتريات سريعة ونموذج طلب مباشر',
+      'لوحة إدارة مبسطة للمخزون والطلبيات',
+    ],
+    stack: ['React', 'Tailwind CSS', 'E-Commerce'],
+    featuredOnHome: false,
+    published: true,
+    sortOrder: 4,
+  },
+  {
+    title: 'Prodeals',
+    category: 'منصة عروض وخدمات (Web Platform)',
+    description: 'منصة عروض وصفقات رقمية سريعة التصفح مصممة لزيادة التحويلات وعرض البطاقات الترويجية بوضوح.',
+    image: '/projects/prodeals.png',
+    gallery: ['/projects/prodeals.png'],
+    liveUrl: 'https://novawebdv.com',
+    domainLabel: 'prodeals.dz',
+    year: '2026',
+    deliverables: [
+      'تجربة استكشاف سريعة للعروض المصنفة',
+      'صفحات هبوط مهيأة للتحويل والأجهزة المحمولة',
+      'أداء محسن وتجربة مستخدم عالية الوضوح',
+    ],
+    stack: ['TypeScript', 'React', 'Tailwind CSS'],
+    featuredOnHome: false,
+    published: true,
+    sortOrder: 5,
+  },
+];
+
+const EMPTY_PROJECT_FORM: ProjectFormState = {
+  title: '',
+  category: '',
+  description: '',
+  image: '/projects/nilvia.png',
+  galleryText: '',
+  liveUrl: 'https://',
+  domainLabel: '',
+  year: '2026',
+  deliverablesText: '',
+  stackText: 'React, Tailwind CSS',
+  featuredOnHome: true,
+  published: true,
+  sortOrder: 1,
+};
 
 interface AdminCopy {
   dir: 'rtl' | 'ltr';
@@ -66,6 +228,7 @@ interface AdminCopy {
   switchAccount: string;
   signOut: string;
   navInquiries: string;
+  navProjects: string;
   navTeam: string;
   kpiTotal: string;
   kpiNew: string;
@@ -97,14 +260,48 @@ interface AdminCopy {
   cancel: string;
   replyWhatsapp: string;
   replyEmail: string;
+  projectsTitle: string;
+  projectsSubtitle: string;
+  projectsTotal: string;
+  projectsFeaturedCount: string;
+  projectsPublishedCount: string;
+  homeLimitNote: string;
+  addProjectBtn: string;
+  editProjectTitle: string;
+  newProjectTitle: string;
+  seedProjectsBtn: string;
+  seedingProjects: string;
+  loadingProjects: string;
+  projectsEmptyTitle: string;
+  projectsEmptyBody: string;
+  featuredOnHomeLabel: string;
+  publishedLabel: string;
+  draftLabel: string;
+  editBtn: string;
+  deleteBtn: string;
+  projectTitleLabel: string;
+  projectCategoryLabel: string;
+  projectYearLabel: string;
+  projectOrderLabel: string;
+  projectLiveUrlLabel: string;
+  projectDomainLabel: string;
+  projectImageLabel: string;
+  projectPresetsLabel: string;
+  projectGalleryLabel: string;
+  projectDescLabel: string;
+  projectDeliverablesLabel: string;
+  projectStackLabel: string;
+  projectValidationError: string;
+  saveProjectBtn: string;
   teamTitle: string;
   teamSubtitle: string;
   primaryAdminLabel: string;
   addAdminTitle: string;
-  uidPlaceholder: string;
   emailPlaceholder: string;
   addAdminBtn: string;
+  removeAdminBtn: string;
   teamListEmpty: string;
+  adminEmailInvalid: string;
 }
 
 const ADMIN_COPY: Record<Lang, AdminCopy> = {
@@ -114,7 +311,7 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     adminBadge: 'لوحة التحكم',
     backToSite: 'العودة للموقع',
     signInTitle: 'دخول إدارة Novaweb',
-    signInSubtitle: 'سجّل الدخول بحساب Google المصرح لإدارة طلبات المشاريع الواردة وتحديث حالاتها.',
+    signInSubtitle: 'سجّل الدخول بحساب Google المصرح لإدارة المشاريع، الطلبات الواردة، وصلاحيات المشرفين.',
     signInGoogle: 'تسجيل الدخول عبر Google',
     signingIn: 'جاري التحقق...',
     authChecking: 'جاري التحقق من الجلسة...',
@@ -124,6 +321,7 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     switchAccount: 'تبديل الحساب',
     signOut: 'تسجيل الخروج',
     navInquiries: 'طلبات المشاريع',
+    navProjects: 'إدارة المشاريع',
     navTeam: 'صلاحيات الإدارة',
     kpiTotal: 'إجمالي الطلبات',
     kpiNew: 'طلبات جديدة',
@@ -147,7 +345,7 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     colAction: 'عرض',
     inspect: 'تفاصيل',
     emptyTitle: 'لا توجد طلبات مطابقة حالياً',
-    emptyBody: 'أي رسالة يرسلها الزوار عبر نموذج «أرسل تفاصيل مشروعك» ستظهر هنا فوراً.',
+    emptyBody: 'أي طلب يرسله الزوار عبر صفحة «طلب مشروع» سيظهر هنا فوراً.',
     loadingData: 'جاري تحميل الطلبات من Firebase...',
     detailTitle: 'تفاصيل طلب المشروع',
     projectBrief: 'وصف المشروع',
@@ -157,18 +355,52 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     saving: 'جاري الحفظ...',
     saved: 'تم الحفظ',
     deleteInquiry: 'حذف الطلب',
-    confirmDelete: 'تأكيد الحذف النهائي',
+    confirmDelete: 'تأكيد الحذف',
     cancel: 'إلغاء',
     replyWhatsapp: 'تواصل واتساب',
     replyEmail: 'إرسال بريد',
+    projectsTitle: 'مشاريع Novaweb',
+    projectsSubtitle: 'أضف المشاريع وحدد أيها يظهر في الصفحة الرئيسية وأيها يُعرض في صفحة «جميع المشاريع».',
+    projectsTotal: 'إجمالي المشاريع',
+    projectsFeaturedCount: 'معروض في الرئيسية',
+    projectsPublishedCount: 'منشور للزوار',
+    homeLimitNote: 'تعرض الصفحة الرئيسية أول 3 مشاريع مفعّلة في «إظهار في الرئيسية» حسب الترتيب.',
+    addProjectBtn: 'إضافة مشروع',
+    editProjectTitle: 'تعديل المشروع',
+    newProjectTitle: 'إضافة مشروع جديد',
+    seedProjectsBtn: 'استيراد المشاريع الافتراضية (5)',
+    seedingProjects: 'جاري الاستيراد...',
+    loadingProjects: 'جاري تحميل المشاريع من Firebase...',
+    projectsEmptyTitle: 'لا توجد مشاريع محفوظة في قاعدة البيانات بعد',
+    projectsEmptyBody: 'أضف مشروعك الأول يدوياً أو استورد المشاريع الجاهزة (5 مشاريع) بنقرة واحدة للبدء في التحكم بالصفحة الرئيسية.',
+    featuredOnHomeLabel: 'في الرئيسية',
+    publishedLabel: 'منشور',
+    draftLabel: 'مخفي',
+    editBtn: 'تعديل',
+    deleteBtn: 'حذف',
+    projectTitleLabel: 'اسم المشروع',
+    projectCategoryLabel: 'التصنيف (مثال: متجر إلكتروني / موقع شركة)',
+    projectYearLabel: 'السنة',
+    projectOrderLabel: 'الترتيب',
+    projectLiveUrlLabel: 'رابط المشروع المباشر',
+    projectDomainLabel: 'اسم النطاق الظاهر (اختياري)',
+    projectImageLabel: 'رابط الصورة الرئيسية',
+    projectPresetsLabel: 'صور جاهزة من الاستوديو:',
+    projectGalleryLabel: 'صور المعرض الإضافية (مفصولة بفاصلة أو سطر جديد)',
+    projectDescLabel: 'وصف المشروع',
+    projectDeliverablesLabel: 'أبرز المكونات المنجزة (افصل بينها بفاصلة أو سطر جديد)',
+    projectStackLabel: 'التقنيات المستخدمة (مفصولة بفاصلة)',
+    projectValidationError: 'يرجى إدخال اسم المشروع، التصنيف، ووصف لا يقل عن 3 أحرف.',
+    saveProjectBtn: 'حفظ المشروع',
     teamTitle: 'إدارة صلاحيات الأدمن',
-    teamSubtitle: 'المسؤول الرئيسي مفعل تلقائياً، ويمكنك إضافة معرفات UID لمشرفين إضافيين.',
+    teamSubtitle: 'المشرف الرئيسي مفعّل تلقائياً، ويمكنك إضافة أي مشرف جديد عبر بريده الإلكتروني Google فقط.',
     primaryAdminLabel: 'المشرف الرئيسي المعتمد',
-    addAdminTitle: 'إضافة مشرف جديد',
-    uidPlaceholder: 'Firebase User UID',
-    emailPlaceholder: 'البريد الإلكتروني (Google)',
+    addAdminTitle: 'إضافة مشرف بالبريد الإلكتروني',
+    emailPlaceholder: 'example@gmail.com',
     addAdminBtn: 'إضافة مشرف',
+    removeAdminBtn: 'إزالة',
     teamListEmpty: 'لا يوجد مشرفون إضافيون مضافون حالياً.',
+    adminEmailInvalid: 'يرجى إدخال بريد إلكتروني صحيح.',
   },
   en: {
     dir: 'ltr',
@@ -176,7 +408,7 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     adminBadge: 'Admin',
     backToSite: 'Back to Site',
     signInTitle: 'Novaweb Studio Admin',
-    signInSubtitle: 'Sign in with an authorized Google account to manage client briefs and inquiry statuses.',
+    signInSubtitle: 'Sign in with an authorized Google account to manage projects, client inquiries, and team access.',
     signInGoogle: 'Continue with Google',
     signingIn: 'Signing in...',
     authChecking: 'Checking session...',
@@ -186,6 +418,7 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     switchAccount: 'Switch Account',
     signOut: 'Sign Out',
     navInquiries: 'Project Inquiries',
+    navProjects: 'Portfolio Projects',
     navTeam: 'Admin Access',
     kpiTotal: 'Total Inquiries',
     kpiNew: 'New Briefs',
@@ -209,7 +442,7 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     colAction: 'Action',
     inspect: 'Open',
     emptyTitle: 'No matching inquiries yet',
-    emptyBody: 'Project briefs submitted through the contact form will appear here in real time.',
+    emptyBody: 'Project briefs submitted through the Request Project page will appear here in real time.',
     loadingData: 'Loading inquiries from Firebase...',
     detailTitle: 'Inquiry Details',
     projectBrief: 'Project Brief',
@@ -223,14 +456,48 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     cancel: 'Cancel',
     replyWhatsapp: 'Reply on WhatsApp',
     replyEmail: 'Send Email',
+    projectsTitle: 'Novaweb Projects',
+    projectsSubtitle: 'Add projects and control which ones appear on the Home hub versus the All Projects page.',
+    projectsTotal: 'Total Projects',
+    projectsFeaturedCount: 'Featured on Home',
+    projectsPublishedCount: 'Published',
+    homeLimitNote: 'Home showcases the first 3 projects with "Featured on Home" enabled, ordered by sort order.',
+    addProjectBtn: 'Add Project',
+    editProjectTitle: 'Edit Project',
+    newProjectTitle: 'New Project',
+    seedProjectsBtn: 'Import Default Projects (5)',
+    seedingProjects: 'Importing...',
+    loadingProjects: 'Loading projects from Firebase...',
+    projectsEmptyTitle: 'No projects saved in Firestore yet',
+    projectsEmptyBody: 'Add your first project or import the 5 built-in showcase projects to control Home placement from Admin.',
+    featuredOnHomeLabel: 'Home Page',
+    publishedLabel: 'Published',
+    draftLabel: 'Hidden',
+    editBtn: 'Edit',
+    deleteBtn: 'Delete',
+    projectTitleLabel: 'Project Title',
+    projectCategoryLabel: 'Category (e.g. Company Website / E-Commerce)',
+    projectYearLabel: 'Year',
+    projectOrderLabel: 'Order',
+    projectLiveUrlLabel: 'Live Project URL',
+    projectDomainLabel: 'Display Domain Label (optional)',
+    projectImageLabel: 'Main Cover Image URL',
+    projectPresetsLabel: 'Studio Image Presets:',
+    projectGalleryLabel: 'Gallery URLs (comma or newline separated)',
+    projectDescLabel: 'Project Description',
+    projectDeliverablesLabel: 'Key Deliverables (comma or newline separated)',
+    projectStackLabel: 'Tech Stack (comma separated)',
+    projectValidationError: 'Please enter a project title, category, and a description of at least 3 characters.',
+    saveProjectBtn: 'Save Project',
     teamTitle: 'Administrator Access',
-    teamSubtitle: 'Primary owner access is bootstrapped; add extra Firebase UIDs below if needed.',
+    teamSubtitle: 'Primary owner access is bootstrapped; grant additional admins by Google email address only.',
     primaryAdminLabel: 'Primary Studio Admin',
-    addAdminTitle: 'Grant Admin Access',
-    uidPlaceholder: 'Firebase User UID',
-    emailPlaceholder: 'Google Email Address',
+    addAdminTitle: 'Add Admin by Email',
+    emailPlaceholder: 'example@gmail.com',
     addAdminBtn: 'Add Admin',
-    teamListEmpty: 'No additional admin records created yet.',
+    removeAdminBtn: 'Remove',
+    teamListEmpty: 'No additional admin emails added yet.',
+    adminEmailInvalid: 'Please enter a valid email address.',
   },
   fr: {
     dir: 'ltr',
@@ -238,7 +505,7 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     adminBadge: 'Admin',
     backToSite: 'Retour au site',
     signInTitle: 'Administration Novaweb',
-    signInSubtitle: 'Connectez-vous avec un compte Google autorisé pour gérer les demandes clients.',
+    signInSubtitle: 'Connectez-vous avec un compte Google autorisé pour gérer les projets, demandes et administrateurs.',
     signInGoogle: 'Continuer avec Google',
     signingIn: 'Connexion...',
     authChecking: 'Vérification de la session...',
@@ -248,6 +515,7 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     switchAccount: 'Changer de compte',
     signOut: 'Déconnexion',
     navInquiries: 'Demandes Projets',
+    navProjects: 'Projets Portfolio',
     navTeam: 'Accès Admin',
     kpiTotal: 'Total Demandes',
     kpiNew: 'Nouvelles',
@@ -271,7 +539,7 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     colAction: 'Détails',
     inspect: 'Ouvrir',
     emptyTitle: 'Aucune demande correspondante',
-    emptyBody: 'Les projets envoyés via le formulaire de contact apparaîtront ici en temps réel.',
+    emptyBody: 'Les demandes envoyées depuis la page dédiée apparaîtront ici en temps réel.',
     loadingData: 'Chargement depuis Firebase...',
     detailTitle: 'Détails du projet',
     projectBrief: 'Description du projet',
@@ -281,18 +549,52 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     saving: 'Enregistrement...',
     saved: 'Enregistré',
     deleteInquiry: 'Supprimer',
-    confirmDelete: 'Confirmer la suppression',
+    confirmDelete: 'Confirmer',
     cancel: 'Annuler',
     replyWhatsapp: 'Répondre WhatsApp',
     replyEmail: 'Envoyer un e-mail',
+    projectsTitle: 'Projets Novaweb',
+    projectsSubtitle: 'Ajoutez vos projets et choisissez ceux affichés en page d’accueil et dans Tous les projets.',
+    projectsTotal: 'Total Projets',
+    projectsFeaturedCount: 'En page d’accueil',
+    projectsPublishedCount: 'Publiés',
+    homeLimitNote: 'La page d’accueil affiche les 3 premiers projets marqués « Page d’accueil » selon leur ordre.',
+    addProjectBtn: 'Ajouter un projet',
+    editProjectTitle: 'Modifier le projet',
+    newProjectTitle: 'Nouveau projet',
+    seedProjectsBtn: 'Importer les 5 projets par défaut',
+    seedingProjects: 'Importation...',
+    loadingProjects: 'Chargement des projets...',
+    projectsEmptyTitle: 'Aucun projet enregistré dans Firebase',
+    projectsEmptyBody: 'Ajoutez un premier projet ou importez les 5 projets de démonstration pour gérer l’accueil.',
+    featuredOnHomeLabel: 'Accueil',
+    publishedLabel: 'Publié',
+    draftLabel: 'Masqué',
+    editBtn: 'Modifier',
+    deleteBtn: 'Supprimer',
+    projectTitleLabel: 'Nom du projet',
+    projectCategoryLabel: 'Catégorie (ex: Site Web / E-Commerce)',
+    projectYearLabel: 'Année',
+    projectOrderLabel: 'Ordre',
+    projectLiveUrlLabel: 'URL du projet en ligne',
+    projectDomainLabel: 'Nom de domaine affiché (optionnel)',
+    projectImageLabel: 'URL de l’image principale',
+    projectPresetsLabel: 'Images du studio :',
+    projectGalleryLabel: 'Galerie (séparées par virgule ou saut de ligne)',
+    projectDescLabel: 'Description du projet',
+    projectDeliverablesLabel: 'Livrables clés (virgule ou saut de ligne)',
+    projectStackLabel: 'Technologies (séparées par virgule)',
+    projectValidationError: 'Veuillez saisir le nom, la catégorie et une description d’au moins 3 caractères.',
+    saveProjectBtn: 'Enregistrer le projet',
     teamTitle: 'Gestion des accès Admin',
-    teamSubtitle: 'Le compte principal est actif par défaut. Ajoutez un UID Firebase si besoin.',
+    teamSubtitle: 'Le compte principal est actif par défaut. Ajoutez de nouveaux admins uniquement par e-mail Google.',
     primaryAdminLabel: 'Administrateur Principal',
-    addAdminTitle: 'Ajouter un administrateur',
-    uidPlaceholder: 'Firebase User UID',
-    emailPlaceholder: 'Adresse e-mail Google',
+    addAdminTitle: 'Ajouter un admin par e-mail',
+    emailPlaceholder: 'exemple@gmail.com',
     addAdminBtn: 'Ajouter',
+    removeAdminBtn: 'Retirer',
     teamListEmpty: 'Aucun administrateur supplémentaire ajouté.',
+    adminEmailInvalid: 'Veuillez saisir une adresse e-mail valide.',
   },
 };
 
@@ -332,6 +634,32 @@ function getClientWhatsappBase(contactInfo: string): string {
   return `https://wa.me/${normalized}`;
 }
 
+function splitListField(raw: string): string[] {
+  return raw
+    .split(/[\n,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function toProjectInput(p: PortfolioProjectRecord, overrides?: Partial<PortfolioProjectInput>): PortfolioProjectInput {
+  return {
+    title: p.title,
+    category: p.category,
+    description: p.description,
+    image: p.image,
+    gallery: p.gallery,
+    liveUrl: p.liveUrl,
+    domainLabel: p.domainLabel,
+    year: p.year,
+    deliverables: p.deliverables,
+    stack: p.stack,
+    featuredOnHome: p.featuredOnHome,
+    published: p.published,
+    sortOrder: p.sortOrder,
+    ...overrides,
+  };
+}
+
 export function AdminDashboard({
   lang,
   onChangeLang,
@@ -357,7 +685,7 @@ export function AdminDashboard({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // Selected drawer edit state
+  // Selected inquiry drawer edit state
   const [draftStatus, setDraftStatus] = useState<InquiryStatus>('new');
   const [draftNote, setDraftNote] = useState('');
   const [savingUpdate, setSavingUpdate] = useState(false);
@@ -365,12 +693,25 @@ export function AdminDashboard({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  // Team tab state
+  // Projects tab state
+  const [projects, setProjects] = useState<PortfolioProjectRecord[]>([]);
+  const [loadingProjects, setLoadingProjects] = useState(false);
+  const [projectDrawerOpen, setProjectDrawerOpen] = useState(false);
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
+  const [projectForm, setProjectForm] = useState<ProjectFormState>(EMPTY_PROJECT_FORM);
+  const [projectFormError, setProjectFormError] = useState('');
+  const [savingProject, setSavingProject] = useState(false);
+  const [togglingProjectId, setTogglingProjectId] = useState<string | null>(null);
+  const [confirmDeleteProjectId, setConfirmDeleteProjectId] = useState<string | null>(null);
+  const [deletingProject, setDeletingProject] = useState(false);
+  const [seedingProjects, setSeedingProjects] = useState(false);
+
+  // Team tab state (Email-only)
   const [admins, setAdmins] = useState<AdminUserRecord[]>([]);
   const [loadingAdmins, setLoadingAdmins] = useState(false);
-  const [newAdminUid, setNewAdminUid] = useState('');
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [addingAdmin, setAddingAdmin] = useState(false);
+  const [removingAdminEmail, setRemovingAdminEmail] = useState<string | null>(null);
   const [teamError, setTeamError] = useState('');
 
   useEffect(() => {
@@ -397,12 +738,15 @@ export function AdminDashboard({
   useEffect(() => {
     if (!authReady || !isAdmin) {
       setInquiries([]);
+      setProjects([]);
       return undefined;
     }
 
     setLoadingInquiries(true);
+    setLoadingProjects(true);
     setDataError('');
-    const unsub = subscribeInquiries(
+
+    const unsubInq = subscribeInquiries(
       (items) => {
         setInquiries(items);
         setLoadingInquiries(false);
@@ -412,7 +756,22 @@ export function AdminDashboard({
         setLoadingInquiries(false);
       },
     );
-    return () => unsub();
+
+    const unsubProj = subscribeAllProjectsAdmin(
+      (items) => {
+        setProjects(items);
+        setLoadingProjects(false);
+      },
+      (err) => {
+        setDataError(err.message);
+        setLoadingProjects(false);
+      },
+    );
+
+    return () => {
+      unsubInq();
+      unsubProj();
+    };
   }, [authReady, isAdmin]);
 
   useEffect(() => {
@@ -463,6 +822,16 @@ export function AdminDashboard({
       completedCount,
     };
   }, [inquiries]);
+
+  const projectKpis = useMemo(() => {
+    let featured = 0;
+    let published = 0;
+    for (const p of projects) {
+      if (p.featuredOnHome) featured += 1;
+      if (p.published) published += 1;
+    }
+    return { total: projects.length, featured, published };
+  }, [projects]);
 
   const filteredInquiries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -523,16 +892,139 @@ export function AdminDashboard({
     }
   };
 
+  const openNewProjectDrawer = () => {
+    setEditingProjectId(null);
+    setProjectForm({
+      ...EMPTY_PROJECT_FORM,
+      sortOrder: projects.length + 1,
+    });
+    setProjectFormError('');
+    setProjectDrawerOpen(true);
+  };
+
+  const openEditProjectDrawer = (proj: PortfolioProjectRecord) => {
+    setEditingProjectId(proj.id);
+    setProjectForm({
+      title: proj.title,
+      category: proj.category,
+      description: proj.description,
+      image: proj.image,
+      galleryText: proj.gallery.join(', '),
+      liveUrl: proj.liveUrl,
+      domainLabel: proj.domainLabel,
+      year: proj.year,
+      deliverablesText: proj.deliverables.join('\n'),
+      stackText: proj.stack.join(', '),
+      featuredOnHome: proj.featuredOnHome,
+      published: proj.published,
+      sortOrder: proj.sortOrder,
+    });
+    setProjectFormError('');
+    setProjectDrawerOpen(true);
+  };
+
+  const handleSaveProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (savingProject) return;
+
+    if (
+      projectForm.title.trim().length < 1 ||
+      projectForm.category.trim().length < 1 ||
+      projectForm.description.trim().length < 3
+    ) {
+      setProjectFormError(copy.projectValidationError);
+      return;
+    }
+
+    setProjectFormError('');
+    setSavingProject(true);
+    try {
+      const payload: PortfolioProjectInput = {
+        title: projectForm.title,
+        category: projectForm.category,
+        description: projectForm.description,
+        image: projectForm.image || '/projects/nilvia.png',
+        gallery: splitListField(projectForm.galleryText),
+        liveUrl: projectForm.liveUrl || 'https://novawebdv.com',
+        domainLabel: projectForm.domainLabel,
+        year: projectForm.year || '2026',
+        deliverables: splitListField(projectForm.deliverablesText),
+        stack: splitListField(projectForm.stackText),
+        featuredOnHome: projectForm.featuredOnHome,
+        published: projectForm.published,
+        sortOrder: Number.isFinite(projectForm.sortOrder) ? projectForm.sortOrder : projects.length + 1,
+      };
+
+      if (editingProjectId) {
+        await updateProjectAdmin(editingProjectId, payload);
+      } else {
+        await createProjectAdmin(payload);
+      }
+      setProjectDrawerOpen(false);
+    } catch (err) {
+      setProjectFormError(err instanceof Error ? err.message : 'Failed to save project');
+    } finally {
+      setSavingProject(false);
+    }
+  };
+
+  const handleToggleProjectFlag = async (
+    proj: PortfolioProjectRecord,
+    field: 'featuredOnHome' | 'published',
+  ) => {
+    if (togglingProjectId) return;
+    setTogglingProjectId(proj.id);
+    setDataError('');
+    try {
+      await updateProjectAdmin(proj.id, toProjectInput(proj, { [field]: !proj[field] }));
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Failed to update project');
+    } finally {
+      setTogglingProjectId(null);
+    }
+  };
+
+  const handleDeleteProject = async (projectId: string) => {
+    if (deletingProject) return;
+    setDeletingProject(true);
+    try {
+      await deleteProjectAdmin(projectId);
+      setConfirmDeleteProjectId(null);
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Failed to delete project');
+    } finally {
+      setDeletingProject(false);
+    }
+  };
+
+  const handleSeedDefaultProjects = async () => {
+    if (seedingProjects) return;
+    setSeedingProjects(true);
+    setDataError('');
+    try {
+      for (const item of DEFAULT_SEED_PROJECTS) {
+        await createProjectAdmin(item);
+      }
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Failed to import default projects');
+    } finally {
+      setSeedingProjects(false);
+    }
+  };
+
   const handleAddAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newAdminUid.trim() || !newAdminEmail.trim()) return;
+    const clean = newAdminEmail.trim().toLowerCase();
+    if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(clean)) {
+      setTeamError(copy.adminEmailInvalid);
+      return;
+    }
     setAddingAdmin(true);
     setTeamError('');
     try {
-      await addAdminRecord(newAdminUid, newAdminEmail);
+      await addAdminByEmail(clean);
       const updated = await listAdmins();
       setAdmins(updated);
-      setNewAdminUid('');
       setNewAdminEmail('');
     } catch (err) {
       setTeamError(err instanceof Error ? err.message : 'Failed to add admin');
@@ -540,6 +1032,24 @@ export function AdminDashboard({
       setAddingAdmin(false);
     }
   };
+
+  const handleRemoveAdmin = async (emailId: string) => {
+    if (removingAdminEmail) return;
+    setRemovingAdminEmail(emailId);
+    setTeamError('');
+    try {
+      await deleteAdminByEmail(emailId);
+      const updated = await listAdmins();
+      setAdmins(updated);
+    } catch (err) {
+      setTeamError(err instanceof Error ? err.message : 'Failed to remove admin');
+    } finally {
+      setRemovingAdminEmail(null);
+    }
+  };
+
+  const currentTabLabel =
+    tab === 'inquiries' ? copy.navInquiries : tab === 'projects' ? copy.navProjects : copy.navTeam;
 
   const renderTopControls = () => (
     <div className="flex items-center gap-2">
@@ -733,6 +1243,26 @@ export function AdminDashboard({
 
             <button
               type="button"
+              onClick={() => setTab('projects')}
+              className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
+                tab === 'projects'
+                  ? 'bg-foreground text-background'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <FolderKanban className="size-4" />
+                <span>{copy.navProjects}</span>
+              </span>
+              {projects.length > 0 && (
+                <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-foreground">
+                  {projects.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setTab('team')}
               className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
                 tab === 'team'
@@ -784,6 +1314,15 @@ export function AdminDashboard({
               </button>
               <button
                 type="button"
+                onClick={() => setTab('projects')}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium ${
+                  tab === 'projects' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground'
+                }`}
+              >
+                {copy.navProjects}
+              </button>
+              <button
+                type="button"
                 onClick={() => setTab('team')}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium ${
                   tab === 'team' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground'
@@ -793,7 +1332,7 @@ export function AdminDashboard({
               </button>
             </div>
             <span className="hidden text-xs text-muted-foreground lg:inline">
-              {copy.brand} / {tab === 'inquiries' ? copy.navInquiries : copy.navTeam}
+              {copy.brand} / {currentTabLabel}
             </span>
           </div>
 
@@ -967,8 +1506,226 @@ export function AdminDashboard({
                 )}
               </div>
             </div>
+          ) : tab === 'projects' ? (
+            /* Portfolio Projects Management View */
+            <div className="space-y-6">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h1 className="text-lg font-semibold tracking-tight text-foreground">{copy.projectsTitle}</h1>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{copy.projectsSubtitle}</p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {projects.length === 0 && (
+                    <button
+                      type="button"
+                      onClick={handleSeedDefaultProjects}
+                      disabled={seedingProjects}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft px-3.5 text-xs font-medium text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-60"
+                    >
+                      {seedingProjects ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="size-3.5" />
+                      )}
+                      <span>{seedingProjects ? copy.seedingProjects : copy.seedProjectsBtn}</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={openNewProjectDrawer}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-3.5 text-xs font-medium text-background transition-opacity hover:opacity-90"
+                  >
+                    <Plus className="size-3.5" />
+                    <span>{copy.addProjectBtn}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Project KPIs */}
+              <div className="grid grid-cols-3 gap-3 sm:gap-4">
+                <div className="rounded-xl border border-border bg-card p-4">
+                  <p className="text-xs text-muted-foreground">{copy.projectsTotal}</p>
+                  <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-foreground">
+                    {projectKpis.total}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-border bg-card p-4">
+                  <p className="text-xs text-muted-foreground">{copy.projectsFeaturedCount}</p>
+                  <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-accent-ink">
+                    {projectKpis.featured}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-border bg-card p-4">
+                  <p className="text-xs text-muted-foreground">{copy.projectsPublishedCount}</p>
+                  <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-foreground">
+                    {projectKpis.published}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground">
+                {copy.homeLimitNote}
+              </div>
+
+              {loadingProjects ? (
+                <div className="flex items-center justify-center gap-2.5 rounded-xl border border-border bg-card py-16 text-xs text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin text-accent" />
+                  <span>{copy.loadingProjects}</span>
+                </div>
+              ) : projects.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-4 py-16 text-center">
+                  <div className="flex size-11 items-center justify-center rounded-xl border border-border bg-muted/60 text-muted-foreground">
+                    <FolderKanban className="size-5" />
+                  </div>
+                  <h2 className="mt-3 text-sm font-medium text-foreground">{copy.projectsEmptyTitle}</h2>
+                  <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
+                    {copy.projectsEmptyBody}
+                  </p>
+                </div>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {projects.map((proj) => {
+                    const isBusy = togglingProjectId === proj.id;
+                    const confirmingDel = confirmDeleteProjectId === proj.id;
+                    return (
+                      <article
+                        key={proj.id}
+                        className="flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-4"
+                      >
+                        <div>
+                          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-border bg-muted">
+                            <img
+                              src={proj.image}
+                              alt={proj.title}
+                              referrerPolicy="no-referrer"
+                              className="h-full w-full object-cover object-top"
+                            />
+                            <span
+                              dir="ltr"
+                              className="absolute top-2 start-2 rounded-md border border-border bg-background/90 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-foreground"
+                            >
+                              #{proj.sortOrder}
+                            </span>
+                          </div>
+
+                          <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                            <span className="truncate font-medium text-accent-ink">
+                              {proj.category.split('(')[0].trim()}
+                            </span>
+                            <span dir="ltr" className="shrink-0 font-mono">
+                              {proj.year}
+                            </span>
+                          </div>
+
+                          <h2 className="mt-1 truncate text-sm font-semibold text-foreground">{proj.title}</h2>
+                          <p dir="ltr" className="truncate font-mono text-[11px] text-muted-foreground">
+                            {proj.domainLabel}
+                          </p>
+                          <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                            {proj.description}
+                          </p>
+                        </div>
+
+                        <div className="mt-4 space-y-2.5 border-t border-border pt-3.5">
+                          {/* Direct Home & Publish Toggles */}
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleToggleProjectFlag(proj, 'featuredOnHome')}
+                              className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2 text-[11px] font-medium transition-colors ${
+                                proj.featuredOnHome
+                                  ? 'border-accent/50 bg-accent-soft text-accent-ink'
+                                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                              }`}
+                            >
+                              {isBusy ? (
+                                <Loader2 className="size-3 animate-spin" />
+                              ) : (
+                                <Home className="size-3" />
+                              )}
+                              <span>{copy.featuredOnHomeLabel}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleToggleProjectFlag(proj, 'published')}
+                              className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2 text-[11px] font-medium transition-colors ${
+                                proj.published
+                                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                              }`}
+                            >
+                              {proj.published ? (
+                                <Eye className="size-3" />
+                              ) : (
+                                <EyeOff className="size-3" />
+                              )}
+                              <span>{proj.published ? copy.publishedLabel : copy.draftLabel}</span>
+                            </button>
+                          </div>
+
+                          {/* Edit + Visit + Delete Actions */}
+                          {confirmingDel ? (
+                            <div className="grid grid-cols-2 gap-2">
+                              <button
+                                type="button"
+                                disabled={deletingProject}
+                                onClick={() => handleDeleteProject(proj.id)}
+                                className="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-red-600 px-2.5 text-[11px] font-medium text-white hover:bg-red-700 disabled:opacity-60"
+                              >
+                                {deletingProject && <Loader2 className="size-3 animate-spin" />}
+                                <span>{copy.confirmDelete}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteProjectId(null)}
+                                className="inline-flex h-8 items-center justify-center rounded-lg border border-border bg-background px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
+                              >
+                                {copy.cancel}
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => openEditProjectDrawer(proj)}
+                                className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
+                              >
+                                <Edit3 className="size-3" />
+                                <span>{copy.editBtn}</span>
+                              </button>
+                              <a
+                                href={proj.liveUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={proj.title}
+                                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-background text-foreground hover:bg-muted"
+                              >
+                                <ArrowUpRight className="size-3.5" />
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteProjectId(proj.id)}
+                                aria-label={copy.deleteBtn}
+                                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-background text-red-600 hover:bg-red-500/10 dark:text-red-400"
+                              >
+                                <Trash2 className="size-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           ) : (
-            /* Team Access View */
+            /* Team Access View (Email-only Admin Management) */
             <div className="grid gap-6 lg:grid-cols-2">
               <div className="rounded-xl border border-border bg-card p-5">
                 <h1 className="text-base font-semibold text-foreground">{copy.teamTitle}</h1>
@@ -991,21 +1748,41 @@ export function AdminDashboard({
                     <p className="text-xs text-muted-foreground">{copy.teamListEmpty}</p>
                   ) : (
                     <ul className="divide-y divide-border rounded-xl border border-border">
-                      {admins.map((adm) => (
-                        <li key={adm.id} className="flex items-center justify-between px-3.5 py-2.5 text-xs">
-                          <div className="min-w-0">
-                            <p className="truncate font-mono font-medium text-foreground" dir="ltr">
-                              {adm.email}
-                            </p>
-                            <p className="truncate font-mono text-[10px] text-muted-foreground" dir="ltr">
-                              UID: {adm.id}
-                            </p>
-                          </div>
-                          <span className="rounded-md border border-border bg-muted px-2 py-0.5 text-[10px] font-medium uppercase">
-                            {adm.role}
-                          </span>
-                        </li>
-                      ))}
+                      {admins.map((adm) => {
+                        const isProtected =
+                          adm.id.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL ||
+                          adm.id.toLowerCase() === user.email?.trim().toLowerCase();
+                        const removing = removingAdminEmail === adm.id;
+                        return (
+                          <li key={adm.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs">
+                            <div className="min-w-0">
+                              <p className="truncate font-mono font-medium text-foreground" dir="ltr">
+                                {adm.email}
+                              </p>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <span className="rounded-md border border-border bg-muted px-2 py-0.5 text-[10px] font-medium uppercase">
+                                {adm.role}
+                              </span>
+                              {!isProtected && (
+                                <button
+                                  type="button"
+                                  disabled={removing}
+                                  onClick={() => handleRemoveAdmin(adm.id)}
+                                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-background px-2 text-[11px] font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
+                                >
+                                  {removing ? (
+                                    <Loader2 className="size-3 animate-spin" />
+                                  ) : (
+                                    <Trash2 className="size-3" />
+                                  )}
+                                  <span>{copy.removeAdminBtn}</span>
+                                </button>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </div>
@@ -1019,17 +1796,12 @@ export function AdminDashboard({
 
                 <form onSubmit={handleAddAdmin} className="mt-4 space-y-3">
                   <input
-                    type="text"
-                    value={newAdminUid}
-                    onChange={(e) => setNewAdminUid(e.target.value)}
-                    placeholder={copy.uidPlaceholder}
-                    dir="ltr"
-                    className="h-9 w-full rounded-xl border border-border bg-background px-3 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
-                  />
-                  <input
                     type="email"
                     value={newAdminEmail}
-                    onChange={(e) => setNewAdminEmail(e.target.value)}
+                    onChange={(e) => {
+                      setNewAdminEmail(e.target.value);
+                      if (teamError) setTeamError('');
+                    }}
                     placeholder={copy.emailPlaceholder}
                     dir="ltr"
                     className="h-9 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
@@ -1041,7 +1813,7 @@ export function AdminDashboard({
                   )}
                   <button
                     type="submit"
-                    disabled={addingAdmin || !newAdminUid.trim() || !newAdminEmail.trim()}
+                    disabled={addingAdmin || !newAdminEmail.trim()}
                     className="inline-flex h-9 items-center gap-2 rounded-xl bg-foreground px-4 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-55"
                   >
                     {addingAdmin ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
@@ -1054,7 +1826,270 @@ export function AdminDashboard({
         </main>
       </div>
 
-      {/* Slide-over Detail Drawer */}
+      {/* Add / Edit Project Slide-over Drawer */}
+      {projectDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
+          onClick={() => setProjectDrawerOpen(false)}
+        >
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingProjectId ? copy.editProjectTitle : copy.newProjectTitle}
+            onClick={(e) => e.stopPropagation()}
+            className="flex h-full w-full max-w-lg flex-col justify-between overflow-y-auto border-s border-border bg-card p-5 shadow-2xl sm:p-6"
+          >
+            <form onSubmit={handleSaveProject} className="flex flex-1 flex-col justify-between gap-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-border pb-4">
+                  <h2 className="text-lg font-semibold text-foreground">
+                    {editingProjectId ? copy.editProjectTitle : copy.newProjectTitle}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setProjectDrawerOpen(false)}
+                    aria-label={copy.cancel}
+                    className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-background text-foreground hover:bg-muted"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-muted-foreground" htmlFor="proj-title">
+                      {copy.projectTitleLabel}
+                    </label>
+                    <input
+                      id="proj-title"
+                      type="text"
+                      value={projectForm.title}
+                      onChange={(e) => setProjectForm((prev) => ({ ...prev, title: e.target.value }))}
+                      className="mt-1 h-9 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-muted-foreground" htmlFor="proj-cat">
+                      {copy.projectCategoryLabel}
+                    </label>
+                    <input
+                      id="proj-cat"
+                      type="text"
+                      value={projectForm.category}
+                      onChange={(e) => setProjectForm((prev) => ({ ...prev, category: e.target.value }))}
+                      className="mt-1 h-9 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-muted-foreground" htmlFor="proj-year">
+                      {copy.projectYearLabel}
+                    </label>
+                    <input
+                      id="proj-year"
+                      type="text"
+                      dir="ltr"
+                      value={projectForm.year}
+                      onChange={(e) => setProjectForm((prev) => ({ ...prev, year: e.target.value }))}
+                      className="mt-1 h-9 w-full rounded-xl border border-border bg-background px-3 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-muted-foreground" htmlFor="proj-order">
+                      {copy.projectOrderLabel}
+                    </label>
+                    <input
+                      id="proj-order"
+                      type="number"
+                      min={1}
+                      max={999}
+                      dir="ltr"
+                      value={projectForm.sortOrder}
+                      onChange={(e) =>
+                        setProjectForm((prev) => ({
+                          ...prev,
+                          sortOrder: Number(e.target.value) || 1,
+                        }))
+                      }
+                      className="mt-1 h-9 w-full rounded-xl border border-border bg-background px-3 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-muted-foreground" htmlFor="proj-url">
+                      {copy.projectLiveUrlLabel}
+                    </label>
+                    <input
+                      id="proj-url"
+                      type="text"
+                      dir="ltr"
+                      value={projectForm.liveUrl}
+                      onChange={(e) => setProjectForm((prev) => ({ ...prev, liveUrl: e.target.value }))}
+                      className="mt-1 h-9 w-full rounded-xl border border-border bg-background px-3 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-muted-foreground" htmlFor="proj-domain">
+                      {copy.projectDomainLabel}
+                    </label>
+                    <input
+                      id="proj-domain"
+                      type="text"
+                      dir="ltr"
+                      value={projectForm.domainLabel}
+                      onChange={(e) => setProjectForm((prev) => ({ ...prev, domainLabel: e.target.value }))}
+                      className="mt-1 h-9 w-full rounded-xl border border-border bg-background px-3 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground" htmlFor="proj-image">
+                    {copy.projectImageLabel}
+                  </label>
+                  <input
+                    id="proj-image"
+                    type="text"
+                    dir="ltr"
+                    value={projectForm.image}
+                    onChange={(e) => setProjectForm((prev) => ({ ...prev, image: e.target.value }))}
+                    className="mt-1 h-9 w-full rounded-xl border border-border bg-background px-3 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+                  />
+                  <div className="mt-2">
+                    <p className="text-[11px] text-muted-foreground">{copy.projectPresetsLabel}</p>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {IMAGE_PRESETS.map((preset) => (
+                        <button
+                          key={preset.path}
+                          type="button"
+                          onClick={() => setProjectForm((prev) => ({ ...prev, image: preset.path }))}
+                          className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                            projectForm.image === preset.path
+                              ? 'border-accent bg-accent-soft text-accent-ink'
+                              : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground" htmlFor="proj-gallery">
+                    {copy.projectGalleryLabel}
+                  </label>
+                  <textarea
+                    id="proj-gallery"
+                    rows={2}
+                    dir="ltr"
+                    value={projectForm.galleryText}
+                    onChange={(e) => setProjectForm((prev) => ({ ...prev, galleryText: e.target.value }))}
+                    placeholder="/projects/nilvia.png, /projects/nilvia-1.png"
+                    className="mt-1 w-full rounded-xl border border-border bg-background p-2.5 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground" htmlFor="proj-desc">
+                    {copy.projectDescLabel}
+                  </label>
+                  <textarea
+                    id="proj-desc"
+                    rows={3}
+                    value={projectForm.description}
+                    onChange={(e) => setProjectForm((prev) => ({ ...prev, description: e.target.value }))}
+                    className="mt-1 w-full rounded-xl border border-border bg-background p-2.5 text-xs text-foreground focus:border-accent focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground" htmlFor="proj-deliv">
+                    {copy.projectDeliverablesLabel}
+                  </label>
+                  <textarea
+                    id="proj-deliv"
+                    rows={3}
+                    value={projectForm.deliverablesText}
+                    onChange={(e) => setProjectForm((prev) => ({ ...prev, deliverablesText: e.target.value }))}
+                    className="mt-1 w-full rounded-xl border border-border bg-background p-2.5 text-xs text-foreground focus:border-accent focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground" htmlFor="proj-stack">
+                    {copy.projectStackLabel}
+                  </label>
+                  <input
+                    id="proj-stack"
+                    type="text"
+                    dir="ltr"
+                    value={projectForm.stackText}
+                    onChange={(e) => setProjectForm((prev) => ({ ...prev, stackText: e.target.value }))}
+                    className="mt-1 h-9 w-full rounded-xl border border-border bg-background px-3 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-muted/40 p-3">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={projectForm.featuredOnHome}
+                      onChange={(e) =>
+                        setProjectForm((prev) => ({ ...prev, featuredOnHome: e.target.checked }))
+                      }
+                      className="size-4 accent-emerald-600"
+                    />
+                    <span>{copy.featuredOnHomeLabel}</span>
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={projectForm.published}
+                      onChange={(e) =>
+                        setProjectForm((prev) => ({ ...prev, published: e.target.checked }))
+                      }
+                      className="size-4 accent-emerald-600"
+                    />
+                    <span>{copy.publishedLabel}</span>
+                  </label>
+                </div>
+
+                {projectFormError && (
+                  <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400">
+                    {projectFormError}
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 border-t border-border pt-4">
+                <button
+                  type="button"
+                  onClick={() => setProjectDrawerOpen(false)}
+                  className="inline-flex h-10 items-center justify-center rounded-xl border border-border bg-background px-4 text-xs font-medium text-foreground hover:bg-muted"
+                >
+                  {copy.cancel}
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingProject}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-foreground px-4 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60"
+                >
+                  {savingProject && <Loader2 className="size-3.5 animate-spin" />}
+                  <span>{copy.saveProjectBtn}</span>
+                </button>
+              </div>
+            </form>
+          </aside>
+        </div>
+      )}
+
+      {/* Slide-over Inquiry Detail Drawer */}
       {selectedInquiry && (
         <div
           className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"

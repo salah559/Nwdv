@@ -1,8 +1,7 @@
-import { CheckCircle2, CornerDownLeft, CornerDownRight, Loader2, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { ArrowUpRight, CornerDownLeft, CornerDownRight, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Lang, StudioContent } from '../data/novawebData';
 import { NOVAWEB_CONTACT } from '../data/novawebData';
-import { submitProjectInquiry } from '../firebase';
 
 interface FaqAndContactSectionProps {
   content: StudioContent;
@@ -10,7 +9,8 @@ interface FaqAndContactSectionProps {
   faqProgressRef: React.RefObject<number>;
   contactProgressRef: React.RefObject<number>;
   selectedPackage: string;
-  onChangeSelectedPackage: (pkg: string) => void;
+  onChangeSelectedPackage?: (pkg: string) => void;
+  onOpenRequestPage?: () => void;
 }
 
 interface WirePath {
@@ -47,7 +47,7 @@ export function FaqAndContactSection({
   faqProgressRef,
   contactProgressRef,
   selectedPackage,
-  onChangeSelectedPackage,
+  onOpenRequestPage,
 }: FaqAndContactSectionProps) {
   const faqRef = useRef<HTMLElement>(null);
   const contactRef = useRef<HTMLElement>(null);
@@ -69,15 +69,6 @@ export function FaqAndContactSection({
   const [faqP, setFaqP] = useState(0);
   const [contactP, setContactP] = useState(0);
   const [manualFaqIdx, setManualFaqIdx] = useState<number | null>(null);
-  const [mobileContactTab, setMobileContactTab] = useState<'form' | 'studio'>('form');
-
-  const [name, setName] = useState('');
-  const [contactInfo, setContactInfo] = useState('');
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [lastSubmittedId, setLastSubmittedId] = useState('');
 
   const faqs = content.faqSection.items;
   const ArrowIcon = lang === 'ar' ? CornerDownLeft : CornerDownRight;
@@ -186,7 +177,7 @@ export function FaqAndContactSection({
 
   useLayoutEffect(() => {
     measureAllWires();
-  }, [measureAllWires, lang, submitted]);
+  }, [measureAllWires, lang]);
 
   useEffect(() => {
     const ro = new ResizeObserver(() => measureAllWires());
@@ -198,12 +189,6 @@ export function FaqAndContactSection({
       window.removeEventListener('resize', measureAllWires);
     };
   }, [measureAllWires]);
-
-  useEffect(() => {
-    if (!selectedPackage && content.pricingSection.tiers[0]) {
-      onChangeSelectedPackage(content.pricingSection.tiers[0].name);
-    }
-  }, [selectedPackage, content.pricingSection.tiers, onChangeSelectedPackage]);
 
   useEffect(() => {
     const updateScroll = () => {
@@ -232,40 +217,6 @@ export function FaqAndContactSection({
     };
   }, [faqProgressRef, contactProgressRef]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (submitting) return;
-    if (!name.trim() || contactInfo.trim().length < 4 || message.trim().length < 3) {
-      setError(content.contactSection.validationError);
-      return;
-    }
-
-    setError('');
-    setSubmitting(true);
-    try {
-      const pkg = selectedPackage.trim() || content.pricingSection.tiers[0]?.name || 'Custom Project';
-      const createdId = await submitProjectInquiry({
-        name,
-        contactInfo,
-        packageName: pkg,
-        message,
-        lang,
-      });
-      setLastSubmittedId(createdId);
-      setSubmitted(true);
-    } catch {
-      setError(
-        lang === 'en'
-          ? 'Could not send your brief right now. Please check your connection or reach us on WhatsApp.'
-          : lang === 'fr'
-            ? "Impossible d'envoyer votre demande pour le moment. Vérifiez votre connexion ou contactez-nous via WhatsApp."
-            : 'تعذر إرسال طلبك حالياً. يرجى التحقق من الاتصال أو مراسلتنا عبر واتساب.',
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   // --- FAQ Choreography ---
   const faqRetractCards = 1 - smoothstep(0.8, 0.94, faqP);
   const faqRetractWires = 1 - smoothstep(0.84, 0.97, faqP);
@@ -285,12 +236,6 @@ export function FaqAndContactSection({
   const contHeaderT = smoothstep(0.05, 0.24, contactP) * contRetractCards;
   const contWireT = smoothstep(0.1, 0.36, contactP) * contRetractWires;
   const contCardT = smoothstep(0.16, 0.44, contactP) * contRetractCards;
-
-  const knownPackageValues = new Set<string>([
-    ...content.pricingSection.tiers.map((t) => t.name),
-    ...content.servicesCatalog.items.map((s) => s.title),
-    'Novaweb Profile',
-  ]);
 
   return (
     <>
@@ -824,140 +769,48 @@ export function FaqAndContactSection({
                 </div>
               </div>
 
-              {/* Right Card: Interactive Project Brief Form */}
+              {/* Right Card: Dedicated Request Project Page Launcher */}
               <div
                 ref={contactRightCardRef}
                 dir={content.dir}
                 style={{
                   transform: `scale(${(0.95 + 0.05 * contCardT).toFixed(3)})`,
                 }}
-                className="relative overflow-hidden rounded-[22px] border border-accent/40 bg-card p-5 shadow-[0_24px_60px_-34px_rgb(0_0_0/0.3)] transition-transform duration-200 lg:p-6"
+                className="relative flex flex-col justify-between overflow-hidden rounded-[22px] border border-accent/40 bg-card p-5 shadow-[0_24px_60px_-34px_rgb(0_0_0/0.3)] transition-transform duration-200 lg:p-6"
               >
                 <span
                   aria-hidden="true"
                   className="absolute inset-x-8 top-0 h-px bg-linear-to-r from-transparent via-accent/75 to-transparent"
                 />
-                {submitted ? (
-                  <div className="flex h-full min-h-[240px] flex-col items-start justify-center">
-                    <CheckCircle2 className="size-7 text-accent" aria-hidden="true" />
-                    <h3 className="mt-3 text-lg font-medium text-foreground">
-                      {content.contactSection.successTitle}
-                    </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                      {content.contactSection.successBody}
-                    </p>
-                    {lastSubmittedId && (
-                      <p className="mt-1 font-mono text-[11px] text-accent-ink" dir="ltr">
-                        #{lastSubmittedId.slice(0, 8).toUpperCase()}
-                      </p>
-                    )}
-                    <div className="mt-4 flex flex-wrap gap-2.5">
-                      <a
-                        href={`${NOVAWEB_CONTACT.whatsappBase}?text=${encodeURIComponent(
-                          `Name: ${name}\nPackage: ${selectedPackage}\nContact: ${contactInfo}\nDetails: ${message}`,
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-9 items-center gap-2 rounded-full bg-foreground px-4 text-xs font-medium text-background"
-                      >
-                        <span>{content.contactSection.whatsappCta}</span>
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSubmitted(false);
-                          setMessage('');
-                          setLastSubmittedId('');
-                        }}
-                        className="inline-flex h-9 items-center rounded-full border border-border bg-card px-4 text-xs font-medium text-foreground hover:bg-muted"
-                      >
-                        {content.contactSection.sendAnother}
-                      </button>
+                <div>
+                  <span className="inline-flex items-center rounded-md border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-[11px] font-medium text-accent-ink">
+                    {content.nav.cta}
+                  </span>
+                  <h3 className="mt-3 text-lg font-semibold tracking-tight text-foreground">
+                    {content.contactSection.formTitle}
+                  </h3>
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                    {content.contactSection.subheading}
+                  </p>
+
+                  {selectedPackage && (
+                    <div className="mt-4 rounded-xl border border-border bg-muted/50 px-3.5 py-2.5 text-xs">
+                      <span className="text-muted-foreground">{content.contactSection.packageLabel}: </span>
+                      <span className="font-medium text-foreground">{selectedPackage}</span>
                     </div>
-                  </div>
-                ) : (
-                  <form onSubmit={handleSubmit} noValidate className="space-y-2.5">
-                    <h3 className="text-base font-medium text-foreground">{content.contactSection.formTitle}</h3>
+                  )}
+                </div>
 
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <input
-                        type="text"
-                        value={name}
-                        onChange={(e) => {
-                          setName(e.target.value);
-                          if (error) setError('');
-                        }}
-                        placeholder={content.contactSection.namePlaceholder}
-                        aria-label={content.contactSection.namePlaceholder}
-                        className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground placeholder:text-muted-foreground transition-shadow focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:text-sm"
-                      />
-                      <input
-                        type="text"
-                        value={contactInfo}
-                        onChange={(e) => {
-                          setContactInfo(e.target.value);
-                          if (error) setError('');
-                        }}
-                        placeholder={content.contactSection.emailPlaceholder}
-                        aria-label={content.contactSection.emailPlaceholder}
-                        className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground placeholder:text-muted-foreground transition-shadow focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:text-sm"
-                      />
-                    </div>
-
-                    <div>
-                      <select
-                        value={selectedPackage}
-                        onChange={(e) => onChangeSelectedPackage(e.target.value)}
-                        aria-label={content.contactSection.packageLabel}
-                        className="h-10 w-full rounded-xl border border-border bg-card px-3 text-xs text-foreground transition-shadow focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:text-sm"
-                      >
-                        {selectedPackage && !knownPackageValues.has(selectedPackage) && (
-                          <option value={selectedPackage}>{selectedPackage}</option>
-                        )}
-                        {content.pricingSection.tiers.map((t) => (
-                          <option key={t.id} value={t.name}>
-                            {t.name} ({t.timeline})
-                          </option>
-                        ))}
-                        {content.servicesCatalog.items.map((srv) => (
-                          <option key={srv.id} value={srv.title}>
-                            {srv.title} ({srv.timeline})
-                          </option>
-                        ))}
-                        <option value="Novaweb Profile">Novaweb Profile (username.novawebdv.com)</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <textarea
-                        rows={2}
-                        value={message}
-                        onChange={(e) => {
-                          setMessage(e.target.value);
-                          if (error) setError('');
-                        }}
-                        placeholder={content.contactSection.messagePlaceholder}
-                        aria-label={content.contactSection.messagePlaceholder}
-                        className="w-full rounded-xl border border-border bg-card p-3 text-xs text-foreground placeholder:text-muted-foreground transition-shadow focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none sm:text-sm"
-                      />
-                    </div>
-
-                    {error && (
-                      <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
-                        {error}
-                      </p>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-65 sm:text-sm"
-                    >
-                      {submitting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-                      <span>{content.contactSection.submitLabel}</span>
-                    </button>
-                  </form>
-                )}
+                <div className="mt-5 border-t border-border pt-4">
+                  <button
+                    type="button"
+                    onClick={() => onOpenRequestPage?.()}
+                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-xs font-medium text-background transition-opacity hover:opacity-90 sm:text-sm"
+                  >
+                    <span>{content.contactSection.formTitle}</span>
+                    <ArrowUpRight className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1002,184 +855,53 @@ export function FaqAndContactSection({
               </h2>
 
               <div
-                className="mt-2.5 grid w-full grid-cols-2 gap-1 rounded-xl bg-muted/95 p-1"
                 style={{ opacity: contCardT, pointerEvents: contCardT > 0.08 ? 'auto' : 'none' }}
+                className="mt-3 flex min-h-0 w-full flex-1 flex-col justify-between overflow-y-auto rounded-[22px] border border-accent/45 bg-card p-4 shadow-[0_18px_46px_-24px_rgb(0_0_0/0.4)]"
               >
-                <button
-                  type="button"
-                  onClick={() => setMobileContactTab('form')}
-                  className={`h-8 truncate whitespace-nowrap rounded-lg px-2 text-xs font-medium transition-colors ${
-                    mobileContactTab === 'form'
-                      ? 'bg-card text-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {content.contactSection.formTitle}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMobileContactTab('studio')}
-                  className={`h-8 truncate whitespace-nowrap rounded-lg px-2 text-xs font-medium transition-colors ${
-                    mobileContactTab === 'studio'
-                      ? 'bg-card text-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {content.contactSection.whatsappCta}
-                </button>
-              </div>
-
-              <div
-                style={{ opacity: contCardT, pointerEvents: contCardT > 0.08 ? 'auto' : 'none' }}
-                className="mt-2.5 min-h-0 w-full flex-1 overflow-y-auto rounded-[22px] border border-accent/45 bg-card p-4 shadow-[0_18px_46px_-24px_rgb(0_0_0/0.4)]"
-              >
-                {mobileContactTab === 'studio' ? (
-                  <div className="flex h-full flex-col justify-between gap-3 text-xs">
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2.5">
-                        <MapPin className="size-4 shrink-0 text-accent" aria-hidden="true" />
-                        <span className="font-medium text-foreground">{content.contactSection.locationValue}</span>
-                      </div>
-                      <div className="flex items-center gap-2.5" dir="ltr">
-                        <Mail className="size-4 shrink-0 text-accent" aria-hidden="true" />
-                        <a href={`mailto:${NOVAWEB_CONTACT.email}`} className="font-medium text-foreground">
-                          {NOVAWEB_CONTACT.email}
-                        </a>
-                      </div>
-                      <div className="flex items-center gap-2.5" dir="ltr">
-                        <Phone className="size-4 shrink-0 text-accent" aria-hidden="true" />
-                        <a href={`tel:${NOVAWEB_CONTACT.phoneRaw}`} className="font-mono font-medium text-foreground">
-                          {NOVAWEB_CONTACT.phoneDisplay}
-                        </a>
-                      </div>
-                    </div>
-                    <a
-                      href={`${NOVAWEB_CONTACT.whatsappBase}?text=${encodeURIComponent(
-                        lang === 'en'
-                          ? `Hello Novaweb, I'd like to inquire about: ${selectedPackage || 'Web Development'}`
-                          : lang === 'fr'
-                            ? `Bonjour Novaweb, je souhaite des informations sur : ${selectedPackage || 'Création de site web'}`
-                            : `مرحباً Novaweb، أرغب في الاستفسار حول: ${selectedPackage || 'تطوير موقع إلكتروني'}`,
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-accent px-4 text-xs font-medium text-accent-foreground whitespace-nowrap"
-                    >
-                      <MessageCircle className="size-4" aria-hidden="true" />
-                      <span>{content.contactSection.whatsappCta}</span>
+                <div className="space-y-3 text-xs">
+                  <div className="flex items-center gap-2.5">
+                    <MapPin className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                    <span className="font-medium text-foreground">{content.contactSection.locationValue}</span>
+                  </div>
+                  <div className="flex items-center gap-2.5" dir="ltr">
+                    <Mail className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                    <a href={`mailto:${NOVAWEB_CONTACT.email}`} className="font-medium text-foreground">
+                      {NOVAWEB_CONTACT.email}
                     </a>
                   </div>
-                ) : submitted ? (
-                  <div className="flex flex-col items-start py-2">
-                    <CheckCircle2 className="size-6 text-accent" aria-hidden="true" />
-                    <h3 className="mt-2.5 text-base font-medium text-foreground">
-                      {content.contactSection.successTitle}
-                    </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                      {content.contactSection.successBody}
-                    </p>
-                    {lastSubmittedId && (
-                      <p className="mt-1 font-mono text-[10px] text-accent-ink" dir="ltr">
-                        #{lastSubmittedId.slice(0, 8).toUpperCase()}
-                      </p>
-                    )}
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <a
-                        href={`${NOVAWEB_CONTACT.whatsappBase}?text=${encodeURIComponent(
-                          `Name: ${name}\nPackage: ${selectedPackage}\nContact: ${contactInfo}\nDetails: ${message}`,
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-9 items-center gap-2 rounded-full bg-foreground px-4 text-xs font-medium text-background whitespace-nowrap"
-                      >
-                        <span>{content.contactSection.whatsappCta}</span>
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSubmitted(false);
-                          setMessage('');
-                          setLastSubmittedId('');
-                        }}
-                        className="inline-flex h-9 items-center rounded-full border border-border bg-card px-4 text-xs font-medium text-foreground hover:bg-muted whitespace-nowrap"
-                      >
-                        {content.contactSection.sendAnother}
-                      </button>
-                    </div>
+                  <div className="flex items-center gap-2.5" dir="ltr">
+                    <Phone className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                    <a href={`tel:${NOVAWEB_CONTACT.phoneRaw}`} className="font-mono font-medium text-foreground">
+                      {NOVAWEB_CONTACT.phoneDisplay}
+                    </a>
                   </div>
-                ) : (
-                  <form onSubmit={handleSubmit} noValidate className="space-y-2.5">
-                    <div className="grid grid-cols-2 gap-2">
-                      <input
-                        type="text"
-                        value={name}
-                        onChange={(e) => {
-                          setName(e.target.value);
-                          if (error) setError('');
-                        }}
-                        placeholder={content.contactSection.namePlaceholder}
-                        aria-label={content.contactSection.namePlaceholder}
-                        className="h-9 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
-                      />
-                      <input
-                        type="text"
-                        value={contactInfo}
-                        onChange={(e) => {
-                          setContactInfo(e.target.value);
-                          if (error) setError('');
-                        }}
-                        placeholder={content.contactSection.emailPlaceholder}
-                        aria-label={content.contactSection.emailPlaceholder}
-                        className="h-9 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
-                      />
-                    </div>
-                    <select
-                      value={selectedPackage}
-                      onChange={(e) => onChangeSelectedPackage(e.target.value)}
-                      aria-label={content.contactSection.packageLabel}
-                      className="h-9 w-full rounded-lg border border-border bg-card px-2.5 text-xs text-foreground focus:border-accent focus:outline-none"
-                    >
-                      {selectedPackage && !knownPackageValues.has(selectedPackage) && (
-                        <option value={selectedPackage}>{selectedPackage}</option>
-                      )}
-                      {content.pricingSection.tiers.map((t) => (
-                        <option key={t.id} value={t.name}>
-                          {t.name} ({t.timeline})
-                        </option>
-                      ))}
-                      {content.servicesCatalog.items.map((srv) => (
-                        <option key={`m-${srv.id}`} value={srv.title}>
-                          {srv.title} ({srv.timeline})
-                        </option>
-                      ))}
-                      <option value="Novaweb Profile">Novaweb Profile (username.novawebdv.com)</option>
-                    </select>
-                    <textarea
-                      rows={2}
-                      value={message}
-                      onChange={(e) => {
-                        setMessage(e.target.value);
-                        if (error) setError('');
-                      }}
-                      placeholder={content.contactSection.messagePlaceholder}
-                      aria-label={content.contactSection.messagePlaceholder}
-                      className="w-full rounded-lg border border-border bg-card p-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
-                    />
-                    {error && (
-                      <p role="alert" className="text-[11px] font-medium text-red-600 dark:text-red-400">
-                        {error}
-                      </p>
-                    )}
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-foreground px-4 text-xs font-medium text-background disabled:cursor-not-allowed disabled:opacity-65"
-                    >
-                      {submitting && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
-                      <span>{content.contactSection.submitLabel}</span>
-                    </button>
-                  </form>
-                )}
+                </div>
+
+                <div className="mt-4 space-y-2 border-t border-border pt-3">
+                  <button
+                    type="button"
+                    onClick={() => onOpenRequestPage?.()}
+                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-foreground px-4 text-xs font-medium text-background whitespace-nowrap"
+                  >
+                    <span>{content.contactSection.formTitle}</span>
+                    <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  </button>
+                  <a
+                    href={`${NOVAWEB_CONTACT.whatsappBase}?text=${encodeURIComponent(
+                      lang === 'en'
+                        ? `Hello Novaweb, I'd like to inquire about: ${selectedPackage || 'Web Development'}`
+                        : lang === 'fr'
+                          ? `Bonjour Novaweb, je souhaite des informations sur : ${selectedPackage || 'Création de site web'}`
+                          : `مرحباً Novaweb، أرغب في الاستفسار حول: ${selectedPackage || 'تطوير موقع إلكتروني'}`,
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-accent px-4 text-xs font-medium text-accent-foreground whitespace-nowrap"
+                  >
+                    <MessageCircle className="size-4" aria-hidden="true" />
+                    <span>{content.contactSection.whatsappCta}</span>
+                  </a>
+                </div>
               </div>
             </div>
           </div>

@@ -15,6 +15,8 @@ interface ClosingStageAndFooterProps {
   accent: AccentTheme;
   closingProgressRef: React.RefObject<number>;
   onOpenAdmin?: () => void;
+  onOpenRequestPage?: () => void;
+  onOpenAllProjects?: () => void;
 }
 
 export function ClosingStageAndFooter({
@@ -25,6 +27,8 @@ export function ClosingStageAndFooter({
   onToggleDark,
   closingProgressRef,
   onOpenAdmin,
+  onOpenRequestPage,
+  onOpenAllProjects,
 }: ClosingStageAndFooterProps) {
   const stageRef = useRef<HTMLElement>(null);
   const [copyOpacity, setCopyOpacity] = useState(0);
@@ -94,10 +98,14 @@ export function ClosingStageAndFooter({
                 <span>{content.closingStage.whatsappCta}</span>
               </a>
               <a
-                href="#contact"
+                href="#request"
                 onClick={(e) => {
                   e.preventDefault();
-                  scrollToSection('#contact');
+                  if (onOpenRequestPage) {
+                    onOpenRequestPage();
+                  } else {
+                    scrollToSection('#contact');
+                  }
                 }}
                 className="inline-flex h-11 items-center justify-center rounded-full border border-border bg-card/95 px-5 text-sm font-medium text-foreground whitespace-nowrap transition-colors hover:bg-muted sm:h-12 sm:px-6 sm:text-[15px]"
               >
@@ -136,14 +144,18 @@ export function ClosingStageAndFooter({
                 <ul className="mt-4 flex flex-col gap-3 text-[14px] text-muted-foreground">
                   <li>
                     <a
-                      href="#projects"
+                      href="#all-projects"
                       onClick={(e) => {
                         e.preventDefault();
-                        scrollToSection('#projects');
+                        if (onOpenAllProjects) {
+                          onOpenAllProjects();
+                        } else {
+                          scrollToSection('#projects');
+                        }
                       }}
                       className="hover:text-foreground transition-colors"
                     >
-                      {content.nav.projects}
+                      {content.hero.seeInAction}
                     </a>
                   </li>
                   <li>

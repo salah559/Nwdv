@@ -29,10 +29,14 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidEmailId(id) {
+      return id is string && id.size() >= 5 && id.size() <= 160 && id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
     function isAdmin() {
       return isVerifiedUser() && (
-        request.auth.token.email == 'bouazzasalah120120@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        request.auth.token.email.lower() == 'bouazzasalah120120@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower()))
       );
     }
 
@@ -73,13 +77,69 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    function isValidAdmin(data) {
+    function isValidAdmin(data, adminEmail) {
       return data.keys().hasAll(['email', 'role', 'addedBy', 'createdAt'])
         && data.keys().hasOnly(['email', 'role', 'addedBy', 'createdAt'])
         && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.email.lower() == adminEmail
         && data.role is string && data.role == 'admin'
-        && data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128
+        && data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 160
         && data.createdAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'title',
+          'category',
+          'description',
+          'image',
+          'gallery',
+          'liveUrl',
+          'domainLabel',
+          'year',
+          'deliverables',
+          'stack',
+          'featuredOnHome',
+          'published',
+          'sortOrder',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'category',
+          'description',
+          'image',
+          'gallery',
+          'liveUrl',
+          'domainLabel',
+          'year',
+          'deliverables',
+          'stack',
+          'featuredOnHome',
+          'published',
+          'sortOrder',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.description is string && data.description.size() >= 3 && data.description.size() <= 1500
+        && data.image is string && data.image.size() >= 1 && data.image.size() <= 600
+        && data.gallery is list && data.gallery.size() <= 8
+        && (data.gallery.size() == 0 || (data.gallery[0] is string && data.gallery[0].size() <= 600))
+        && data.liveUrl is string && data.liveUrl.size() >= 1 && data.liveUrl.size() <= 300
+        && data.domainLabel is string && data.domainLabel.size() >= 1 && data.domainLabel.size() <= 120
+        && data.year is string && data.year.size() >= 2 && data.year.size() <= 12
+        && data.deliverables is list && data.deliverables.size() <= 10
+        && (data.deliverables.size() == 0 || (data.deliverables[0] is string && data.deliverables[0].size() <= 140))
+        && data.stack is list && data.stack.size() <= 12
+        && (data.stack.size() == 0 || (data.stack[0] is string && data.stack[0].size() <= 60))
+        && data.featuredOnHome is bool
+        && data.published is bool
+        && data.sortOrder is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
     // --- /inquiries/{inquiryId} ---
@@ -88,7 +148,7 @@ service cloud.firestore {
       allow get: if isValidId(inquiryId) && isAdmin();
       allow list: if isAdmin();
 
-      // Public landing page visitors can submit project briefs with locked initial state
+      // Public landing page / request page visitors can submit project briefs with locked initial state
       allow create: if isValidId(inquiryId)
         && isValidInquiry(incoming())
         && incoming().status == 'new'
@@ -108,25 +168,66 @@ service cloud.firestore {
       allow delete: if isValidId(inquiryId) && isAdmin();
     }
 
-    // --- /admins/{adminId} ---
-    match /admins/{adminId} {
-      allow get: if isValidId(adminId) && isVerifiedUser() && (request.auth.uid == adminId || isAdmin());
+    // --- /admins/{adminEmail} ---
+    match /admins/{adminEmail} {
+      allow get: if isValidEmailId(adminEmail) && isVerifiedUser() && (request.auth.token.email.lower() == adminEmail || isAdmin());
       allow list: if isAdmin();
 
-      allow create: if isValidId(adminId)
+      allow create: if isValidEmailId(adminEmail)
         && isAdmin()
-        && isValidAdmin(incoming())
+        && isValidAdmin(incoming(), adminEmail)
         && incoming().addedBy == request.auth.uid
         && incoming().createdAt == request.time;
 
-      allow update: if isValidId(adminId)
+      allow update: if isValidEmailId(adminEmail)
         && isAdmin()
-        && isValidAdmin(incoming())
+        && isValidAdmin(incoming(), adminEmail)
         && incoming().addedBy == existing().addedBy
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
 
-      allow delete: if isValidId(adminId) && isAdmin() && adminId != request.auth.uid;
+      allow delete: if isValidEmailId(adminEmail)
+        && isAdmin()
+        && adminEmail != request.auth.token.email.lower()
+        && adminEmail != 'bouazzasalah120120@gmail.com';
+    }
+
+    // --- /projects/{projectId} ---
+    match /projects/{projectId} {
+      // Published projects are visible to visitors; drafts/unpublished remain admin-only
+      allow get: if isValidId(projectId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+
+      // Only verified admins can create, update, feature/unfeature, or delete projects
+      allow create: if isValidId(projectId)
+        && isAdmin()
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(projectId)
+        && isAdmin()
+        && isValidProject(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'category',
+          'description',
+          'image',
+          'gallery',
+          'liveUrl',
+          'domainLabel',
+          'year',
+          'deliverables',
+          'stack',
+          'featuredOnHome',
+          'published',
+          'sortOrder',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(projectId) && isAdmin();
     }
   }
 }

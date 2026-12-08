@@ -8,9 +8,10 @@ interface ProjectModalProps {
   content: StudioContent;
   lang: Lang;
   onClose: () => void;
+  onRequestSimilar?: (packageName: string) => void;
 }
 
-export function ProjectModal({ project, content, lang, onClose }: ProjectModalProps) {
+export function ProjectModal({ project, content, lang, onClose, onRequestSimilar }: ProjectModalProps) {
   const [activeShotIdx, setActiveShotIdx] = useState(0);
 
   useEffect(() => {
@@ -172,15 +173,29 @@ export function ProjectModal({ project, content, lang, onClose }: ProjectModalPr
 
         {/* Sticky Footer CTAs */}
         <div className="flex flex-col gap-2 border-t border-border bg-card/95 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-          <a
-            href={`${NOVAWEB_CONTACT.whatsappBase}?text=${encodeURIComponent(whatsappText)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-accent px-5 text-xs font-medium text-accent-foreground whitespace-nowrap transition-opacity hover:opacity-90 sm:text-sm"
-          >
-            <MessageCircle className="size-4" aria-hidden="true" />
-            <span>{content.projectsSection.requestSimilar}</span>
-          </a>
+          {onRequestSimilar ? (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onRequestSimilar(`${project.title} (${project.category.split('(')[0].trim()})`);
+              }}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-accent px-5 text-xs font-medium text-accent-foreground whitespace-nowrap transition-opacity hover:opacity-90 sm:text-sm"
+            >
+              <MessageCircle className="size-4" aria-hidden="true" />
+              <span>{content.projectsSection.requestSimilar}</span>
+            </button>
+          ) : (
+            <a
+              href={`${NOVAWEB_CONTACT.whatsappBase}?text=${encodeURIComponent(whatsappText)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-accent px-5 text-xs font-medium text-accent-foreground whitespace-nowrap transition-opacity hover:opacity-90 sm:text-sm"
+            >
+              <MessageCircle className="size-4" aria-hidden="true" />
+              <span>{content.projectsSection.requestSimilar}</span>
+            </a>
+          )}
 
           <a
             href={project.liveUrl}

@@ -12,6 +12,8 @@ interface NavbarProps {
   isDark: boolean;
   onToggleDark: () => void;
   inFullscreenScreen?: boolean;
+  onOpenAllProjects?: () => void;
+  onOpenRequestPage?: () => void;
 }
 
 const LANG_OPTIONS: { code: Lang; label: string }[] = [
@@ -151,6 +153,8 @@ export function Navbar({
   isDark,
   onToggleDark,
   inFullscreenScreen = false,
+  onOpenAllProjects,
+  onOpenRequestPage,
 }: NavbarProps) {
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const navWrapRef = useRef<HTMLDivElement>(null);
@@ -178,12 +182,13 @@ export function Navbar({
       description: content.brand,
       links: [
         { label: content.nav.projects, href: '#projects' },
-        { label: content.nav.process, href: '#process' },
+        { label: content.hero.seeInAction, href: '#all-projects' },
       ],
     },
     {
       label: content.nav.services,
       links: [
+        { label: content.nav.process, href: '#process' },
         { label: content.nav.services, href: '#services' },
         { label: content.nav.pricing, href: '#pricing' },
       ],
@@ -192,7 +197,7 @@ export function Navbar({
       label: content.nav.cta,
       links: [
         { label: content.nav.faq, href: '#faq' },
-        { label: content.nav.cta, href: '#contact' },
+        { label: content.nav.cta, href: '#request' },
       ],
     },
   ];
@@ -292,13 +297,27 @@ export function Navbar({
             items={items}
             cta={{
               label: content.nav.cta,
-              href: '#contact',
+              href: '#request',
               onClick: (event) => {
                 event.preventDefault();
-                scrollToSection('#contact');
+                if (onOpenRequestPage) {
+                  onOpenRequestPage();
+                } else {
+                  scrollToSection('#contact');
+                }
               },
             }}
             onLinkClick={(link, _item, event) => {
+              if (link.href === '#all-projects' && onOpenAllProjects) {
+                event.preventDefault();
+                onOpenAllProjects();
+                return;
+              }
+              if (link.href === '#request' && onOpenRequestPage) {
+                event.preventDefault();
+                onOpenRequestPage();
+                return;
+              }
               if (link.href?.startsWith('#')) {
                 event.preventDefault();
                 scrollToSection(link.href);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AdminDashboard } from './components/AdminDashboard';
+import { AllProjectsPage } from './components/AllProjectsPage';
 import { ClosingStageAndFooter } from './components/ClosingStageAndFooter';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FaqAndContactSection } from './components/FaqAndContactSection';
@@ -8,6 +9,7 @@ import { Navbar } from './components/Navbar';
 import { PricingSection } from './components/PricingSection';
 import { ProcessSection } from './components/ProcessSection';
 import { ProjectModal } from './components/ProjectModal';
+import { ProjectRequestPage } from './components/ProjectRequestPage';
 import { ProjectWindows } from './components/ProjectWindows';
 import { type ActiveSectionId, SectionProgressRail } from './components/SectionProgressRail';
 import { ServicesCatalogSection } from './components/ServicesCatalogSection';
@@ -15,6 +17,9 @@ import { StandardsWorkflowSection } from './components/StandardsWorkflowSection'
 import type { LogoJourneyPose } from './components/three/StudioMonolithStage';
 import type { AccentTheme, Lang, ProjectCaseStudy } from './data/novawebData';
 import { STUDIO_TRANSLATIONS } from './data/novawebData';
+import { type PortfolioProjectRecord, subscribePublishedProjects } from './firebase';
+
+type PageView = 'home' | 'all-projects' | 'request' | 'admin';
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smoothstep = (edge0: number, edge1: number, x: number) => {
@@ -29,18 +34,24 @@ const mixPose = (a: LogoJourneyPose, b: LogoJourneyPose, t: number): LogoJourney
   rotDeg: lerp(a.rotDeg, b.rotDeg, t),
 });
 
-const isAdminLocation = () => {
-  if (typeof window === 'undefined') return false;
+const getPageViewFromLocation = (): PageView => {
+  if (typeof window === 'undefined') return 'home';
   const hash = window.location.hash.toLowerCase();
+  const path = window.location.pathname.toLowerCase();
   const params = new URLSearchParams(window.location.search);
-  return hash === '#admin' || params.get('admin') === '1' || window.location.pathname === '/admin';
+
+  if (hash === '#admin' || params.get('admin') === '1' || path === '/admin') return 'admin';
+  if (hash === '#all-projects' || path === '/projects') return 'all-projects';
+  if (hash === '#request' || path === '/request') return 'request';
+  return 'home';
 };
 
 export default function App() {
   const [lang, setLang] = useState<Lang>('ar');
   const [isDark, setIsDark] = useState(false);
   const [accent] = useState<AccentTheme>('jade');
-  const [isAdminView, setIsAdminView] = useState<boolean>(isAdminLocation);
+  const [pageView, setPageView] = useState<PageView>(getPageViewFromLocation);
+  const [publishedProjects, setPublishedProjects] = useState<PortfolioProjectRecord[] | null>(null);
   const [selectedPackage, setSelectedPackage] = useState('');
   const [activeProject, setActiveProject] = useState<ProjectCaseStudy | null>(null);
   const [activeSection, setActiveSection] = useState<ActiveSectionId>('top');
@@ -61,6 +72,16 @@ export default function App() {
   const content = STUDIO_TRANSLATIONS[lang];
 
   useEffect(() => {
+    const unsub = subscribePublishedProjects(
+      (items) => setPublishedProjects(items),
+      () => setPublishedProjects(null),
+    );
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    if (pageView !== 'home') return undefined;
+
     const updateJourneyAndStage = () => {
       const vw = window.innerWidth || 1200;
       const isDesktop = vw >= 768;
@@ -156,15 +177,15 @@ export default function App() {
       window.removeEventListener('scroll', updateJourneyAndStage);
       window.removeEventListener('resize', updateJourneyAndStage);
     };
-  }, []);
+  }, [pageView]);
 
   useEffect(() => {
-    const syncAdminFromUrl = () => setIsAdminView(isAdminLocation());
-    window.addEventListener('hashchange', syncAdminFromUrl);
-    window.addEventListener('popstate', syncAdminFromUrl);
+    const syncViewFromUrl = () => setPageView(getPageViewFromLocation());
+    window.addEventListener('hashchange', syncViewFromUrl);
+    window.addEventListener('popstate', syncViewFromUrl);
     return () => {
-      window.removeEventListener('hashchange', syncAdminFromUrl);
-      window.removeEventListener('popstate', syncAdminFromUrl);
+      window.removeEventListener('hashchange', syncViewFromUrl);
+      window.removeEventListener('popstate', syncViewFromUrl);
     };
   }, []);
 
@@ -180,135 +201,200 @@ export default function App() {
     }
   }, [lang, content.dir, accent, isDark]);
 
-  const openAdmin = () => {
+  const openPage = (nextView: PageView) => {
     if (typeof window !== 'undefined') {
-      window.history.pushState(null, '', '#admin');
+      if (nextView === 'home') {
+        const cleanPath =
+          window.location.pathname === '/admin' ||
+          window.location.pathname === '/projects' ||
+          window.location.pathname === '/request'
+            ? '/'
+            : window.location.pathname;
+        window.history.pushState(null, '', cleanPath);
+      } else {
+        const hash = nextView === 'admin' ? '#admin' : nextView === 'all-projects' ? '#all-projects' : '#request';
+        window.history.pushState(null, '', hash);
+      }
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
-    setIsAdminView(true);
+    setActiveProject(null);
+    setPageView(nextView);
   };
 
-  const exitAdmin = () => {
-    if (typeof window !== 'undefined') {
-      const cleanUrl = window.location.pathname === '/admin' ? '/' : window.location.pathname;
-      window.history.replaceState(null, '', cleanUrl);
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    }
-    setIsAdminView(false);
+  const handleRequestSimilar = (packageName: string) => {
+    setSelectedPackage(packageName);
+    openPage('request');
   };
 
-  if (isAdminView) {
+  const hasFirestoreProjects = Boolean(publishedProjects && publishedProjects.length > 0);
+  const allPortfolioProjects: ProjectCaseStudy[] = hasFirestoreProjects
+    ? publishedProjects!
+    : content.projectsSection.items;
+  const featuredHomeProjects: ProjectCaseStudy[] | null = hasFirestoreProjects
+    ? publishedProjects!.filter((p) => p.featuredOnHome)
+    : null;
+
+  const fallbackTitle =
+    lang === 'ar' ? 'حدث خطأ غير متوقع' : lang === 'fr' ? 'Une erreur est survenue' : 'Something went wrong';
+  const retryLabel = lang === 'ar' ? 'إعادة المحاولة' : lang === 'fr' ? 'Réessayer' : 'Try again';
+
+  if (pageView === 'admin') {
     return (
-      <ErrorBoundary
-        fallbackTitle={lang === 'ar' ? 'حدث خطأ غير متوقع' : lang === 'fr' ? 'Une erreur est survenue' : 'Something went wrong'}
-        retryLabel={lang === 'ar' ? 'إعادة المحاولة' : lang === 'fr' ? 'Réessayer' : 'Try again'}
-      >
+      <ErrorBoundary fallbackTitle={fallbackTitle} retryLabel={retryLabel}>
         <AdminDashboard
           lang={lang}
           onChangeLang={setLang}
           isDark={isDark}
           onToggleDark={() => setIsDark((prev) => !prev)}
-          onExitAdmin={exitAdmin}
+          onExitAdmin={() => openPage('home')}
+        />
+      </ErrorBoundary>
+    );
+  }
+
+  if (pageView === 'all-projects') {
+    return (
+      <ErrorBoundary fallbackTitle={fallbackTitle} retryLabel={retryLabel}>
+        <AllProjectsPage
+          content={content}
+          lang={lang}
+          onChangeLang={setLang}
+          isDark={isDark}
+          onToggleDark={() => setIsDark((prev) => !prev)}
+          projects={allPortfolioProjects}
+          onOpenProject={setActiveProject}
+          onRequestSimilar={handleRequestSimilar}
+          onBackHome={() => openPage('home')}
+        />
+        <ProjectModal
+          project={activeProject}
+          content={content}
+          lang={lang}
+          onClose={() => setActiveProject(null)}
+          onRequestSimilar={handleRequestSimilar}
+        />
+      </ErrorBoundary>
+    );
+  }
+
+  if (pageView === 'request') {
+    return (
+      <ErrorBoundary fallbackTitle={fallbackTitle} retryLabel={retryLabel}>
+        <ProjectRequestPage
+          content={content}
+          lang={lang}
+          onChangeLang={setLang}
+          isDark={isDark}
+          onToggleDark={() => setIsDark((prev) => !prev)}
+          selectedPackage={selectedPackage}
+          onChangeSelectedPackage={setSelectedPackage}
+          onBackHome={() => openPage('home')}
+          onOpenAllProjects={() => openPage('all-projects')}
         />
       </ErrorBoundary>
     );
   }
 
   return (
-    <ErrorBoundary
-      fallbackTitle={lang === 'ar' ? 'حدث خطأ غير متوقع' : lang === 'fr' ? 'Une erreur est survenue' : 'Something went wrong'}
-      retryLabel={lang === 'ar' ? 'إعادة المحاولة' : lang === 'fr' ? 'Réessayer' : 'Try again'}
-    >
+    <ErrorBoundary fallbackTitle={fallbackTitle} retryLabel={retryLabel}>
       <div className="min-h-screen bg-background text-foreground selection:bg-accent-soft selection:text-accent-ink">
-      <Navbar
-        content={content}
-        lang={lang}
-        onChangeLang={setLang}
-        isDark={isDark}
-        onToggleDark={() => setIsDark((prev) => !prev)}
-        inFullscreenScreen={inFullscreenScreen}
-      />
-
-      <SectionProgressRail
-        content={content}
-        activeSection={activeSection}
-        visible={inFullscreenScreen && isStageActive && !isClosingActive}
-      />
-
-      <main id="main-content">
-        <HeroStage
-          content={content}
-          lang={lang}
-          isDark={isDark}
-          accent={accent}
-          hubProgressRef={hubProgressRef}
-          journeyPoseRef={journeyPoseRef}
-          closingProgressRef={closingProgressRef}
-          isStageActive={isStageActive}
-          isClosingActive={isClosingActive}
-          onFullscreenScreenChange={setInFullscreenScreen}
-        />
-
-        {/* 1. Projects Hub radiating across all 4 quadrants around the WebGL Laptop NW Logo */}
-        <ProjectWindows
-          content={content}
-          hubProgressRef={hubProgressRef}
-          onOpenProject={setActiveProject}
-        />
-
-        {/* 2. What We Do Isometric Stack + 4 Core Pillars */}
-        <ProcessSection content={content} processProgressRef={processProgressRef} />
-
-        {/* 3. Full Services Hub: 6 Detailed Services SVG-wired around Centered WebGL NW Logo */}
-        <ServicesCatalogSection
-          content={content}
-          servicesProgressRef={servicesProgressRef}
-          onSelectService={(packageName) => setSelectedPackage(packageName)}
-        />
-
-        {/* 4. Engineering Standards & 4-Step Delivery Workflow wired below the Upper WebGL NW Logo */}
-        <StandardsWorkflowSection
-          content={content}
-          workflowProgressRef={workflowProgressRef}
-        />
-
-        {/* 5–7. Lower Sticky Hub Stages powered seamlessly by the exact same WebGL Logo */}
-        <div id="after-process-content" className="relative z-10 bg-transparent text-foreground">
-          <PricingSection
-            content={content}
-            pricingProgressRef={pricingProgressRef}
-            onSelectTier={(tierName) => setSelectedPackage(tierName)}
-          />
-
-          <FaqAndContactSection
-            content={content}
-            lang={lang}
-            faqProgressRef={faqProgressRef}
-            contactProgressRef={contactProgressRef}
-            selectedPackage={selectedPackage}
-            onChangeSelectedPackage={setSelectedPackage}
-          />
-        </div>
-
-        {/* 8. Final Closing Return: WebGL Logo expands back to fullscreen, zooms out, & closes 3D laptop */}
-        <ClosingStageAndFooter
+        <Navbar
           content={content}
           lang={lang}
           onChangeLang={setLang}
           isDark={isDark}
           onToggleDark={() => setIsDark((prev) => !prev)}
-          accent={accent}
-          closingProgressRef={closingProgressRef}
-          onOpenAdmin={openAdmin}
+          inFullscreenScreen={inFullscreenScreen}
+          onOpenAllProjects={() => openPage('all-projects')}
+          onOpenRequestPage={() => openPage('request')}
         />
-      </main>
 
-      <ProjectModal
-        project={activeProject}
-        content={content}
-        lang={lang}
-        onClose={() => setActiveProject(null)}
-      />
+        <SectionProgressRail
+          content={content}
+          activeSection={activeSection}
+          visible={inFullscreenScreen && isStageActive && !isClosingActive}
+        />
+
+        <main id="main-content">
+          <HeroStage
+            content={content}
+            lang={lang}
+            isDark={isDark}
+            accent={accent}
+            hubProgressRef={hubProgressRef}
+            journeyPoseRef={journeyPoseRef}
+            closingProgressRef={closingProgressRef}
+            isStageActive={isStageActive}
+            isClosingActive={isClosingActive}
+            onFullscreenScreenChange={setInFullscreenScreen}
+          />
+
+          {/* 1. Projects Hub radiating across all 4 quadrants around the WebGL Laptop NW Logo */}
+          <ProjectWindows
+            content={content}
+            hubProgressRef={hubProgressRef}
+            featuredProjects={featuredHomeProjects}
+            onOpenProject={setActiveProject}
+            onOpenAllProjects={() => openPage('all-projects')}
+          />
+
+          {/* 2. What We Do Isometric Stack + 4 Core Pillars */}
+          <ProcessSection content={content} processProgressRef={processProgressRef} />
+
+          {/* 3. Full Services Hub: 6 Detailed Services SVG-wired around Centered WebGL NW Logo */}
+          <ServicesCatalogSection
+            content={content}
+            servicesProgressRef={servicesProgressRef}
+            onSelectService={handleRequestSimilar}
+          />
+
+          {/* 4. Engineering Standards & 4-Step Delivery Workflow wired below the Upper WebGL NW Logo */}
+          <StandardsWorkflowSection
+            content={content}
+            workflowProgressRef={workflowProgressRef}
+          />
+
+          {/* 5–7. Lower Sticky Hub Stages powered seamlessly by the exact same WebGL Logo */}
+          <div id="after-process-content" className="relative z-10 bg-transparent text-foreground">
+            <PricingSection
+              content={content}
+              pricingProgressRef={pricingProgressRef}
+              onSelectTier={handleRequestSimilar}
+            />
+
+            <FaqAndContactSection
+              content={content}
+              lang={lang}
+              faqProgressRef={faqProgressRef}
+              contactProgressRef={contactProgressRef}
+              selectedPackage={selectedPackage}
+              onChangeSelectedPackage={setSelectedPackage}
+              onOpenRequestPage={() => openPage('request')}
+            />
+          </div>
+
+          {/* 8. Final Closing Return: WebGL Logo expands back to fullscreen, zooms out, & closes 3D laptop */}
+          <ClosingStageAndFooter
+            content={content}
+            lang={lang}
+            onChangeLang={setLang}
+            isDark={isDark}
+            onToggleDark={() => setIsDark((prev) => !prev)}
+            accent={accent}
+            closingProgressRef={closingProgressRef}
+            onOpenAdmin={() => openPage('admin')}
+            onOpenRequestPage={() => openPage('request')}
+            onOpenAllProjects={() => openPage('all-projects')}
+          />
+        </main>
+
+        <ProjectModal
+          project={activeProject}
+          content={content}
+          lang={lang}
+          onClose={() => setActiveProject(null)}
+          onRequestSimilar={handleRequestSimilar}
+        />
       </div>
     </ErrorBoundary>
   );
