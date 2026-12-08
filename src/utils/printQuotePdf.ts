@@ -95,9 +95,15 @@ export function openPrintableQuotePdf(payload: QuotePdfPayload) {
     .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .sig-box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; min-height: 76px; font-size: 11px; color: #6b7280; }
     .footer { margin-top: 14px; display: flex; justify-content: space-between; font-size: 10px; color: #9ca3af; border-top: 1px solid #e5e7eb; padding-top: 8px; }
+    .no-print-bar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
+    .btn-dl { background: #0e9f72; color: #fff; border: 0; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; }
+    @media print { .no-print-bar { display: none; } }
   </style>
 </head>
 <body>
+  <div class="no-print-bar">
+    <button class="btn-dl" onclick="window.print()">تحميل / حفظ كـ PDF</button>
+  </div>
   <div class="top-bar"></div>
   <div class="header">
     <div>
@@ -172,7 +178,6 @@ export function openPrintableQuotePdf(payload: QuotePdfPayload) {
     <span>NOVAWEB | WEB DEVELOPMENT &amp; DIGITAL SOLUTIONS</span>
   </div>
 
-  <script>window.onload = () => { setTimeout(() => window.print(), 250); };</script>
 </body>
 </html>`;
 
