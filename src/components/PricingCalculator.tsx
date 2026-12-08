@@ -69,6 +69,7 @@ interface PricingCalculatorProps {
 type Currency = 'DA' | 'USDT';
 
 export function PricingCalculator({ lang, onSelectEstimate }: PricingCalculatorProps) {
+  const [enabled, setEnabled] = useState<boolean>(false);
   const [step, setStep] = useState<number>(1);
   const [currency, setCurrency] = useState<Currency>('DA');
   const [rateConfig, setRateConfig] = useState<ExchangeRateConfig>(() => getStoredExchangeRate());
@@ -257,39 +258,67 @@ export function PricingCalculator({ lang, onSelectEstimate }: PricingCalculatorP
 
   return (
     <div className="rounded-2xl border border-foreground/10 bg-card/95 p-4 sm:p-6 shadow-sm">
-      {/* Top Bar: Title + Currency Switcher */}
+      {/* Top Bar: Toggle + Title + Currency Switcher */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-border pb-4">
-        <div>
-          <h3 className="text-base sm:text-lg font-semibold text-foreground">
-            {lang === 'ar'
-              ? 'محرك التسعير الذكي — السوق الجزائري 2026'
-              : lang === 'fr'
-                ? 'Moteur de Tarification Intelligent — Algérie 2026'
-                : 'Smart Pricing Engine — Algerian Market 2026'}
-          </h3>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            {lang === 'ar'
-              ? `المرجع: ${quoteRef} • 1 USDT ≈ ${rateConfig.rate} دج (تحديث: ${rateConfig.updatedAt})`
-              : `Ref: ${quoteRef} • 1 USDT ≈ ${rateConfig.rate} DA (Updated: ${rateConfig.updatedAt})`}
-          </p>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setEnabled((prev) => !prev)}
+            className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+              enabled ? 'bg-accent' : 'bg-foreground/20'
+            }`}
+            aria-pressed={enabled}
+            aria-label={lang === 'ar' ? 'تفعيل حاسبة التسعير' : 'Toggle pricing calculator'}
+          >
+            <span
+              className={`size-5 rounded-full bg-white shadow transition-transform ${
+                enabled
+                  ? lang === 'ar'
+                    ? '-translate-x-5'
+                    : 'translate-x-5'
+                  : 'translate-x-0'
+              }`}
+            />
+          </button>
+          <div>
+            <h3 className="text-base sm:text-lg font-semibold text-foreground">
+              {lang === 'ar'
+                ? 'حاسبة التسعير التقديرية (اختياري)'
+                : lang === 'fr'
+                  ? 'Calculateur de prix (Optionnel)'
+                  : 'Price Calculator (Optional)'}
+            </h3>
+            <p className="text-[11px] text-muted-foreground">
+              {lang === 'ar'
+                ? 'يمكنك تفعيلها لتقدير التكلفة أو إرسال طلبك مباشرة بدونها.'
+                : lang === 'fr'
+                  ? 'Activez-le pour estimer le coût ou envoyez directement.'
+                  : 'Enable to estimate cost or submit your request directly.'}
+            </p>
+          </div>
         </div>
 
-        <div className="inline-flex self-start items-center gap-1 rounded-xl border border-border bg-background p-1">
-          <Coins className="ms-1.5 size-3.5 text-muted-foreground" />
-          {(['DA', 'USDT'] as Currency[]).map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setCurrency(c)}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                currency === c ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
+        {enabled && (
+          <div className="inline-flex self-start items-center gap-1 rounded-xl border border-border bg-background p-1">
+            <Coins className="ms-1.5 size-3.5 text-muted-foreground" />
+            {(['DA', 'USDT'] as Currency[]).map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCurrency(c)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  currency === c ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
+
+      {enabled && (
+        <>
 
       {/* Stepper */}
       <div className="mt-4 flex flex-wrap gap-1.5 border-b border-border pb-4">
@@ -750,6 +779,8 @@ export function PricingCalculator({ lang, onSelectEstimate }: PricingCalculatorP
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }
