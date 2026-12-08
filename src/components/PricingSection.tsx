@@ -1,4 +1,5 @@
 import { ArrowUpRight, Check } from 'lucide-react';
+import { PricingCalculator } from './PricingCalculator';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PricingTier, StudioContent } from '../data/novawebData';
 
@@ -513,6 +514,11 @@ export function PricingSection({
           </div>
         </div>
       </div>
+
+      <PricingCalculator
+        lang={content.dir === 'rtl' ? 'ar' : 'fr'}
+        onSelectEstimate={onSelectTier}
+      />
     </section>
   );
 }
