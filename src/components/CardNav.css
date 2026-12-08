@@ -322,6 +322,30 @@
   transform: translate(100%, -100%);
 }
 
+@media (max-width: 560px) {
+  .card-nav__panel {
+    --cn-bar: 54px;
+    --cn-radius: 16px;
+    --cn-inset: 6px;
+  }
+
+  .card-nav__menu {
+    height: 40px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .card-nav__logo {
+    font-size: 14px;
+    padding: 2px 6px;
+  }
+
+  .card-nav__card {
+    padding: 14px;
+    gap: 12px;
+  }
+}
+
 .card-nav__link:hover .card-nav__arrow-icon--in {
   transform: translate(0, 0);
 }
