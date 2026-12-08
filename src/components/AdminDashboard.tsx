@@ -1,9 +1,17 @@
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  ArrowUpDown,
   ArrowUpRight,
   Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock3,
+  Copy,
+  Download,
   Edit3,
   Eye,
   EyeOff,
@@ -26,7 +34,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Lang } from '../data/novawebData';
 import { NOVAWEB_CONTACT } from '../data/novawebData';
 import {
@@ -63,7 +71,16 @@ interface AdminDashboardProps {
 }
 
 type AdminTab = 'inquiries' | 'projects' | 'team';
-type StatusFilter = 'all' | InquiryStatus;
+type StatusFilter = 'all' | 'active' | InquiryStatus;
+type SortMode = 'newest' | 'oldest' | 'name';
+type ProjectFilter = 'all' | 'featured' | 'published' | 'draft';
+type ToastKind = 'success' | 'error' | 'info';
+
+interface ToastState {
+  id: number;
+  kind: ToastKind;
+  message: string;
+}
 
 const IMGBB_API_KEY = 'a31676fa2d36403c4ef5e813ca5ae571';
 
@@ -251,8 +268,37 @@ interface AdminCopy {
   kpiNew: string;
   kpiActive: string;
   kpiCompleted: string;
+  liveData: string;
   searchPlaceholder: string;
   filterAll: string;
+  filterActive: string;
+  clearFilters: string;
+  sortBy: string;
+  sortNewest: string;
+  sortOldest: string;
+  sortName: string;
+  resultsCount: string;
+  projectsResultsCount: string;
+  exportCsv: string;
+  exportDone: string;
+  copyAction: string;
+  copied: string;
+  genericError: string;
+  inquiryDeleted: string;
+  projectDeleted: string;
+  duplicated: string;
+  confirmRemoveAdmin: string;
+  youLabel: string;
+  projectSearchPlaceholder: string;
+  filterFeatured: string;
+  filterPublished: string;
+  filterDrafts: string;
+  projectsNoMatchTitle: string;
+  projectsNoMatchBody: string;
+  duplicateProject: string;
+  duplicateSuffix: string;
+  moveUp: string;
+  moveDown: string;
   statuses: Record<InquiryStatus, string>;
   colClient: string;
   colContact: string;
@@ -264,6 +310,7 @@ interface AdminCopy {
   inspect: string;
   emptyTitle: string;
   emptyBody: string;
+  inquiriesNoMatchBody: string;
   loadingData: string;
   detailTitle: string;
   projectBrief: string;
@@ -344,8 +391,37 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     kpiNew: 'طلبات جديدة',
     kpiActive: 'قيد المراجعة والتواصل',
     kpiCompleted: 'مشاريع مكتملة',
+    liveData: 'تحديث مباشر',
     searchPlaceholder: 'ابحث بالاسم، الباقة، أو وسيلة التواصل...',
     filterAll: 'الكل',
+    filterActive: 'قيد المتابعة',
+    clearFilters: 'مسح التصفية',
+    sortBy: 'الفرز',
+    sortNewest: 'الأحدث أولاً',
+    sortOldest: 'الأقدم أولاً',
+    sortName: 'الاسم أبجدياً',
+    resultsCount: 'عرض {n} من {total} طلب',
+    projectsResultsCount: 'عرض {n} من {total} مشروع',
+    exportCsv: 'تصدير CSV',
+    exportDone: 'تم تصدير الطلبات المطابقة إلى ملف CSV.',
+    copyAction: 'نسخ',
+    copied: 'تم النسخ إلى الحافظة.',
+    genericError: 'تعذّر تنفيذ العملية، حاول مرة أخرى.',
+    inquiryDeleted: 'تم حذف الطلب نهائياً.',
+    projectDeleted: 'تم حذف المشروع نهائياً.',
+    duplicated: 'تم إنشاء نسخة من العنصر.',
+    confirmRemoveAdmin: 'تأكيد الإزالة',
+    youLabel: 'أنت',
+    projectSearchPlaceholder: 'ابحث باسم المشروع أو التصنيف...',
+    filterFeatured: 'في الرئيسية',
+    filterPublished: 'منشور',
+    filterDrafts: 'مخفي',
+    projectsNoMatchTitle: 'لا توجد مشاريع مطابقة',
+    projectsNoMatchBody: 'جرّب مسح البحث أو تغيير عامل التصفية لعرض بقية المشاريع.',
+    duplicateProject: 'إنشاء نسخة',
+    duplicateSuffix: 'نسخة',
+    moveUp: 'تحريك للأعلى',
+    moveDown: 'تحريك للأسفل',
     statuses: {
       new: 'جديد',
       in_review: 'قيد المراجعة',
@@ -363,6 +439,7 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     inspect: 'تفاصيل',
     emptyTitle: 'لا توجد طلبات مطابقة حالياً',
     emptyBody: 'أي طلب يرسله الزوار عبر صفحة «طلب مشروع» سيظهر هنا فوراً.',
+    inquiriesNoMatchBody: 'جرّب مسح البحث أو تغيير عامل التصفية لعرض بقية الطلبات.',
     loadingData: 'جاري تحميل الطلبات من Firebase...',
     detailTitle: 'تفاصيل طلب المشروع',
     projectBrief: 'وصف المشروع',
@@ -441,8 +518,37 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     kpiNew: 'New Briefs',
     kpiActive: 'Active Follow-up',
     kpiCompleted: 'Completed',
+    liveData: 'Live sync',
     searchPlaceholder: 'Search client, contact, or package...',
     filterAll: 'All',
+    filterActive: 'Active',
+    clearFilters: 'Clear filters',
+    sortBy: 'Sort',
+    sortNewest: 'Newest first',
+    sortOldest: 'Oldest first',
+    sortName: 'Name A–Z',
+    resultsCount: 'Showing {n} of {total} inquiries',
+    projectsResultsCount: 'Showing {n} of {total} projects',
+    exportCsv: 'Export CSV',
+    exportDone: 'Matching inquiries exported to CSV.',
+    copyAction: 'Copy',
+    copied: 'Copied to clipboard.',
+    genericError: 'That action failed. Please try again.',
+    inquiryDeleted: 'Inquiry permanently deleted.',
+    projectDeleted: 'Project permanently deleted.',
+    duplicated: 'A copy was created.',
+    confirmRemoveAdmin: 'Confirm removal',
+    youLabel: 'You',
+    projectSearchPlaceholder: 'Search by project name or category...',
+    filterFeatured: 'On Home',
+    filterPublished: 'Published',
+    filterDrafts: 'Hidden',
+    projectsNoMatchTitle: 'No matching projects',
+    projectsNoMatchBody: 'Try clearing the search or switching the filter to see the rest of your projects.',
+    duplicateProject: 'Duplicate project',
+    duplicateSuffix: 'Copy',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
     statuses: {
       new: 'New',
       in_review: 'In Review',
@@ -460,6 +566,7 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     inspect: 'Open',
     emptyTitle: 'No matching inquiries yet',
     emptyBody: 'Project briefs submitted through the Request Project page will appear here in real time.',
+    inquiriesNoMatchBody: 'Try clearing the search or changing the filter to see the rest of the inquiries.',
     loadingData: 'Loading inquiries from Firebase...',
     detailTitle: 'Inquiry Details',
     projectBrief: 'Project Brief',
@@ -538,8 +645,37 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     kpiNew: 'Nouvelles',
     kpiActive: 'En cours',
     kpiCompleted: 'Terminées',
+    liveData: 'Synchro live',
     searchPlaceholder: 'Rechercher client, contact ou offre...',
     filterAll: 'Tout',
+    filterActive: 'En cours',
+    clearFilters: 'Effacer les filtres',
+    sortBy: 'Trier',
+    sortNewest: 'Plus récentes',
+    sortOldest: 'Plus anciennes',
+    sortName: 'Nom A–Z',
+    resultsCount: 'Affichage de {n} sur {total} demandes',
+    projectsResultsCount: 'Affichage de {n} sur {total} projets',
+    exportCsv: 'Exporter CSV',
+    exportDone: 'Les demandes correspondantes ont été exportées en CSV.',
+    copyAction: 'Copier',
+    copied: 'Copié dans le presse-papiers.',
+    genericError: 'L’opération a échoué. Veuillez réessayer.',
+    inquiryDeleted: 'Demande supprimée définitivement.',
+    projectDeleted: 'Projet supprimé définitivement.',
+    duplicated: 'Une copie a été créée.',
+    confirmRemoveAdmin: 'Confirmer le retrait',
+    youLabel: 'Vous',
+    projectSearchPlaceholder: 'Rechercher par nom ou catégorie...',
+    filterFeatured: 'Accueil',
+    filterPublished: 'Publiés',
+    filterDrafts: 'Masqués',
+    projectsNoMatchTitle: 'Aucun projet correspondant',
+    projectsNoMatchBody: 'Effacez la recherche ou changez le filtre pour voir les autres projets.',
+    duplicateProject: 'Dupliquer le projet',
+    duplicateSuffix: 'Copie',
+    moveUp: 'Monter',
+    moveDown: 'Descendre',
     statuses: {
       new: 'Nouveau',
       in_review: 'En révision',
@@ -557,6 +693,7 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     inspect: 'Ouvrir',
     emptyTitle: 'Aucune demande correspondante',
     emptyBody: 'Les demandes envoyées depuis la page dédiée apparaîtront ici en temps réel.',
+    inquiriesNoMatchBody: 'Effacez la recherche ou changez le filtre pour voir les autres demandes.',
     loadingData: 'Chargement depuis Firebase...',
     detailTitle: 'Détails du projet',
     projectBrief: 'Description du projet',
@@ -639,6 +776,15 @@ function formatTimestamp(ts: ProjectInquiryRecord['createdAt'], lang: Lang): str
   }
 }
 
+function timestampMs(ts: ProjectInquiryRecord['createdAt']): number {
+  if (!ts) return 0;
+  try {
+    return ts.toMillis();
+  } catch {
+    return 0;
+  }
+}
+
 function getClientWhatsappBase(contactInfo: string): string {
   if (contactInfo.includes('@')) return NOVAWEB_CONTACT.whatsappBase;
   const digits = contactInfo.replace(/\D/g, '');
@@ -687,6 +833,22 @@ export function AdminDashboard({
   const copy = ADMIN_COPY[lang];
   const BackArrow = copy.dir === 'rtl' ? ArrowRight : ArrowLeft;
 
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const notify = (kind: ToastKind, message: string) => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    setToast({ id: Date.now(), kind, message });
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 4200);
+  };
+
+  useEffect(
+    () => () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    },
+    [],
+  );
+
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -700,7 +862,9 @@ export function AdminDashboard({
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortMode, setSortMode] = useState<SortMode>('newest');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Selected inquiry drawer edit state
   const [draftStatus, setDraftStatus] = useState<InquiryStatus>('new');
@@ -721,9 +885,13 @@ export function AdminDashboard({
   const [projectFormError, setProjectFormError] = useState('');
   const [savingProject, setSavingProject] = useState(false);
   const [togglingProjectId, setTogglingProjectId] = useState<string | null>(null);
+  const [reorderingProjectId, setReorderingProjectId] = useState<string | null>(null);
   const [confirmDeleteProjectId, setConfirmDeleteProjectId] = useState<string | null>(null);
   const [deletingProject, setDeletingProject] = useState(false);
   const [seedingProjects, setSeedingProjects] = useState(false);
+  const [duplicatingProjectId, setDuplicatingProjectId] = useState<string | null>(null);
+  const [projectQuery, setProjectQuery] = useState('');
+  const [projectFilter, setProjectFilter] = useState<ProjectFilter>('all');
 
   // Team tab state (Email-only)
   const [admins, setAdmins] = useState<AdminUserRecord[]>([]);
@@ -731,6 +899,7 @@ export function AdminDashboard({
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [addingAdmin, setAddingAdmin] = useState(false);
   const [removingAdminEmail, setRemovingAdminEmail] = useState<string | null>(null);
+  const [confirmRemoveAdminId, setConfirmRemoveAdminId] = useState<string | null>(null);
   const [teamError, setTeamError] = useState('');
 
   useEffect(() => {
@@ -817,13 +986,47 @@ export function AdminDashboard({
     [inquiries, selectedId],
   );
 
+  const selectedInquiryId = selectedInquiry?.id ?? null;
   useEffect(() => {
     if (!selectedInquiry) return;
     setDraftStatus(selectedInquiry.status);
     setDraftNote(selectedInquiry.adminNote);
     setSavedNotice(false);
     setConfirmingDelete(false);
-  }, [selectedInquiry]);
+    // Only re-initialise the draft when a different inquiry is opened, so live
+    // Firestore snapshots never overwrite notes that are currently being typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedInquiryId]);
+
+  const drawerOpen = Boolean(selectedInquiry) || projectDrawerOpen;
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSelectedId(null);
+        setProjectDrawerOpen(false);
+      }
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [drawerOpen]);
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setTab('inquiries');
+        window.setTimeout(() => searchInputRef.current?.focus(), 0);
+      }
+    };
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, []);
 
   const kpis = useMemo(() => {
     let newCount = 0;
@@ -852,19 +1055,111 @@ export function AdminDashboard({
     return { total: projects.length, featured, published };
   }, [projects]);
 
+  const orderedProjectIds = useMemo(
+    () => [...projects].sort((a, b) => a.sortOrder - b.sortOrder).map((p) => p.id),
+    [projects],
+  );
+
   const filteredInquiries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return inquiries.filter((item) => {
-      if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+    const filtered = inquiries.filter((item) => {
+      if (statusFilter === 'active') {
+        if (item.status !== 'in_review' && item.status !== 'contacted') return false;
+      } else if (statusFilter !== 'all' && item.status !== statusFilter) {
+        return false;
+      }
       if (!q) return true;
       return (
         item.name.toLowerCase().includes(q) ||
         item.contactInfo.toLowerCase().includes(q) ||
         item.packageName.toLowerCase().includes(q) ||
-        item.message.toLowerCase().includes(q)
+        item.message.toLowerCase().includes(q) ||
+        (item.adminNote ?? '').toLowerCase().includes(q)
       );
     });
-  }, [inquiries, statusFilter, searchQuery]);
+
+    return [...filtered].sort((a, b) => {
+      if (sortMode === 'newest') return timestampMs(b.createdAt) - timestampMs(a.createdAt);
+      if (sortMode === 'oldest') return timestampMs(a.createdAt) - timestampMs(b.createdAt);
+      return a.name.localeCompare(b.name, lang, { sensitivity: 'base' });
+    });
+  }, [inquiries, statusFilter, searchQuery, sortMode, lang]);
+
+  const filteredProjects = useMemo(() => {
+    const q = projectQuery.trim().toLowerCase();
+    return projects.filter((project) => {
+      if (projectFilter === 'featured' && !project.featuredOnHome) return false;
+      if (projectFilter === 'published' && !project.published) return false;
+      if (projectFilter === 'draft' && project.published) return false;
+      if (!q) return true;
+      return (
+        project.title.toLowerCase().includes(q) ||
+        project.category.toLowerCase().includes(q) ||
+        project.domainLabel.toLowerCase().includes(q) ||
+        project.description.toLowerCase().includes(q)
+      );
+    });
+  }, [projects, projectFilter, projectQuery]);
+
+  const filtersActive =
+    statusFilter !== 'all' || searchQuery.trim().length > 0 || sortMode !== 'newest';
+
+  const handleCopyText = async (text: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        area.remove();
+      }
+      notify('info', copy.copied);
+    } catch {
+      notify('error', copy.genericError);
+    }
+  };
+
+  const handleExportInquiries = () => {
+    if (!filteredInquiries.length) return;
+    const header = [
+      copy.colClient,
+      copy.colContact,
+      copy.colPackage,
+      copy.colLang,
+      copy.colStatus,
+      copy.adminNoteLabel,
+      copy.colDate,
+      copy.projectBrief,
+    ];
+    const rows = filteredInquiries.map((item) => [
+      item.name,
+      item.contactInfo,
+      item.packageName,
+      item.lang,
+      copy.statuses[item.status],
+      item.adminNote ?? '',
+      formatTimestamp(item.createdAt, lang),
+      item.message,
+    ]);
+    const csv = [header, ...rows]
+      .map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
+      .join('\r\n');
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `novaweb-inquiries-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    notify('success', copy.exportDone);
+  };
 
   const handleGoogleSignIn = async () => {
     setAuthBusy(true);
@@ -889,9 +1184,54 @@ export function AdminDashboard({
         status: draftStatus,
         adminNote: draftNote,
       });
+      setInquiries((prev) =>
+        prev.map((item) =>
+          item.id === selectedInquiry.id ? { ...item, status: draftStatus, adminNote: draftNote } : item,
+        ),
+      );
       setSavedNotice(true);
+      notify('success', copy.saved);
     } catch (err) {
-      setDataError(err instanceof Error ? err.message : 'Failed to update inquiry');
+      notify('error', err instanceof Error ? err.message : copy.genericError);
+    } finally {
+      setSavingUpdate(false);
+    }
+  };
+
+  const handleQuickStatusChange = async (item: ProjectInquiryRecord, nextStatus: InquiryStatus) => {
+    if (item.status === nextStatus) return;
+    const previousStatus = item.status;
+    setInquiries((prev) =>
+      prev.map((row) => (row.id === item.id ? { ...row, status: nextStatus } : row)),
+    );
+    try {
+      await updateInquiryAdmin(item.id, { status: nextStatus, adminNote: item.adminNote ?? '' });
+      notify('success', copy.saved);
+    } catch (err) {
+      setInquiries((prev) =>
+        prev.map((row) => (row.id === item.id ? { ...row, status: previousStatus } : row)),
+      );
+      notify('error', err instanceof Error ? err.message : copy.genericError);
+    }
+  };
+
+  const handleDraftStatusChange = async (nextStatus: InquiryStatus) => {
+    if (!selectedInquiry || savingUpdate) return;
+    setDraftStatus(nextStatus);
+    setSavedNotice(false);
+    setSavingUpdate(true);
+    try {
+      await updateInquiryAdmin(selectedInquiry.id, {
+        status: nextStatus,
+        adminNote: draftNote,
+      });
+      setInquiries((prev) =>
+        prev.map((row) => (row.id === selectedInquiry.id ? { ...row, status: nextStatus } : row)),
+      );
+      setSavedNotice(true);
+      notify('success', copy.saved);
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : copy.genericError);
     } finally {
       setSavingUpdate(false);
     }
@@ -902,10 +1242,12 @@ export function AdminDashboard({
     setDeleting(true);
     try {
       await deleteInquiryAdmin(selectedInquiry.id);
+      setInquiries((prev) => prev.filter((row) => row.id !== selectedInquiry.id));
       setSelectedId(null);
       setConfirmingDelete(false);
+      notify('success', copy.inquiryDeleted);
     } catch (err) {
-      setDataError(err instanceof Error ? err.message : 'Failed to delete inquiry');
+      notify('error', err instanceof Error ? err.message : copy.genericError);
     } finally {
       setDeleting(false);
     }
@@ -980,6 +1322,7 @@ export function AdminDashboard({
         await createProjectAdmin(payload);
       }
       setProjectDrawerOpen(false);
+      notify('success', copy.saved);
     } catch (err) {
       setProjectFormError(err instanceof Error ? err.message : 'Failed to save project');
     } finally {
@@ -993,11 +1336,11 @@ export function AdminDashboard({
   ) => {
     if (togglingProjectId) return;
     setTogglingProjectId(proj.id);
-    setDataError('');
     try {
       await updateProjectAdmin(proj.id, toProjectInput(proj, { [field]: !proj[field] }));
+      notify('success', copy.saved);
     } catch (err) {
-      setDataError(err instanceof Error ? err.message : 'Failed to update project');
+      notify('error', err instanceof Error ? err.message : copy.genericError);
     } finally {
       setTogglingProjectId(null);
     }
@@ -1009,23 +1352,71 @@ export function AdminDashboard({
     try {
       await deleteProjectAdmin(projectId);
       setConfirmDeleteProjectId(null);
+      notify('success', copy.projectDeleted);
     } catch (err) {
-      setDataError(err instanceof Error ? err.message : 'Failed to delete project');
+      notify('error', err instanceof Error ? err.message : copy.genericError);
     } finally {
       setDeletingProject(false);
+    }
+  };
+
+  const handleDuplicateProject = async (proj: PortfolioProjectRecord) => {
+    if (duplicatingProjectId) return;
+    setDuplicatingProjectId(proj.id);
+    try {
+      await createProjectAdmin(
+        toProjectInput(proj, {
+          title: `${proj.title} · ${copy.duplicateSuffix}`,
+          published: false,
+          featuredOnHome: false,
+          sortOrder: projects.length + 1,
+        }),
+      );
+      notify('success', copy.duplicated);
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : copy.genericError);
+    } finally {
+      setDuplicatingProjectId(null);
+    }
+  };
+
+  const handleMoveProject = async (proj: PortfolioProjectRecord, direction: -1 | 1) => {
+    if (reorderingProjectId) return;
+    const ordered = [...projects].sort((a, b) => a.sortOrder - b.sortOrder);
+    const currentIndex = ordered.findIndex((item) => item.id === proj.id);
+    const targetIndex = currentIndex + direction;
+    if (currentIndex < 0 || targetIndex < 0 || targetIndex >= ordered.length) return;
+    const reordered = [...ordered];
+    const [moved] = reordered.splice(currentIndex, 1);
+    reordered.splice(targetIndex, 0, moved);
+    setReorderingProjectId(proj.id);
+    try {
+      // Renumber sequentially so manual/duplicate sort orders stay deterministic.
+      await Promise.all(
+        reordered.map((item, index) =>
+          item.sortOrder === index + 1
+            ? Promise.resolve()
+            : updateProjectAdmin(item.id, toProjectInput(item, { sortOrder: index + 1 })),
+        ),
+      );
+      notify('success', copy.saved);
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : copy.genericError);
+    } finally {
+      setReorderingProjectId(null);
     }
   };
 
   const handleSeedDefaultProjects = async () => {
     if (seedingProjects) return;
     setSeedingProjects(true);
-    setDataError('');
     try {
       for (const item of DEFAULT_SEED_PROJECTS) {
         await createProjectAdmin(item);
       }
+      notify('success', copy.saved);
     } catch (err) {
-      setDataError(err instanceof Error ? err.message : 'Failed to import default projects');
+      notify('error', err instanceof Error ? err.message : copy.genericError);
     } finally {
       setSeedingProjects(false);
     }
@@ -1045,8 +1436,10 @@ export function AdminDashboard({
       const updated = await listAdmins();
       setAdmins(updated);
       setNewAdminEmail('');
+      notify('success', copy.saved);
     } catch (err) {
       setTeamError(err instanceof Error ? err.message : 'Failed to add admin');
+      notify('error', err instanceof Error ? err.message : copy.genericError);
     } finally {
       setAddingAdmin(false);
     }
@@ -1060,8 +1453,11 @@ export function AdminDashboard({
       await deleteAdminByEmail(emailId);
       const updated = await listAdmins();
       setAdmins(updated);
+      setConfirmRemoveAdminId(null);
+      notify('success', copy.saved);
     } catch (err) {
       setTeamError(err instanceof Error ? err.message : 'Failed to remove admin');
+      notify('error', err instanceof Error ? err.message : copy.genericError);
     } finally {
       setRemovingAdminEmail(null);
     }
@@ -1164,7 +1560,28 @@ export function AdminDashboard({
               disabled={authBusy}
               className="mt-6 inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-xl bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              {authBusy ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
+              {authBusy ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <svg viewBox="0 0 48 48" className="size-4" aria-hidden="true">
+                  <path
+                    fill="#FFC107"
+                    d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"
+                  />
+                  <path
+                    fill="#FF3D00"
+                    d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
+                  />
+                  <path
+                    fill="#4CAF50"
+                    d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.6 39.6 16.2 44 24 44z"
+                  />
+                  <path
+                    fill="#1976D2"
+                    d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.3 4.1-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"
+                  />
+                </svg>
+              )}
               <span>{authBusy ? copy.signingIn : copy.signInGoogle}</span>
             </button>
           </div>
@@ -1373,41 +1790,81 @@ export function AdminDashboard({
 
           {tab === 'inquiries' ? (
             <div className="space-y-6">
-              {/* 4 KPI Cards */}
+              {/* KPI Cards — clickable quick filters */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-                <div className="rounded-xl border border-border bg-card p-4">
-                  <p className="text-xs text-muted-foreground">{copy.kpiTotal}</p>
-                  <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-foreground">
-                    {kpis.total}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-border bg-card p-4">
-                  <p className="text-xs text-muted-foreground">{copy.kpiNew}</p>
-                  <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-accent-ink">
-                    {kpis.newCount}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-border bg-card p-4">
-                  <p className="text-xs text-muted-foreground">{copy.kpiActive}</p>
-                  <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-foreground">
-                    {kpis.activeCount}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-border bg-card p-4">
-                  <p className="text-xs text-muted-foreground">{copy.kpiCompleted}</p>
-                  <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-foreground">
-                    {kpis.completedCount}
-                  </p>
-                </div>
+                {(
+                  [
+                    {
+                      key: 'total',
+                      label: copy.kpiTotal,
+                      value: kpis.total,
+                      icon: Inbox,
+                      filter: 'all' as StatusFilter,
+                      tint: 'border-border bg-muted/70 text-foreground',
+                    },
+                    {
+                      key: 'new',
+                      label: copy.kpiNew,
+                      value: kpis.newCount,
+                      icon: Sparkles,
+                      filter: 'new' as StatusFilter,
+                      tint: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300',
+                    },
+                    {
+                      key: 'active',
+                      label: copy.kpiActive,
+                      value: kpis.activeCount,
+                      icon: Clock3,
+                      filter: 'active' as StatusFilter,
+                      tint: 'border-amber-500/35 bg-amber-500/10 text-amber-600 dark:text-amber-300',
+                    },
+                    {
+                      key: 'completed',
+                      label: copy.kpiCompleted,
+                      value: kpis.completedCount,
+                      icon: CheckCircle2,
+                      filter: 'completed' as StatusFilter,
+                      tint: 'border-accent/40 bg-accent-soft text-accent-ink',
+                    },
+                  ] as const
+                ).map(({ key, label, value, icon: Icon, filter: kpiFilter, tint }) => {
+                  const active = statusFilter === kpiFilter;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setStatusFilter(kpiFilter)}
+                      className={`group rounded-xl border bg-card p-4 text-start transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-sm ${
+                        active ? 'border-accent/60 ring-2 ring-accent/20' : 'border-border'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-xs text-muted-foreground">{label}</p>
+                          <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-foreground">
+                            {value}
+                          </p>
+                        </div>
+                        <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg border ${tint}`}>
+                          <Icon className="size-4" />
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
 
-              {/* Filter Tabs + Search Bar */}
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-muted/60 p-1">
-                  {(['all', 'new', 'in_review', 'contacted', 'completed', 'archived'] as StatusFilter[]).map(
-                    (st) => {
+              {/* Filter Tabs + Search + Sort + Export */}
+              <div className="space-y-3">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-muted/60 p-1">
+                    {(
+                      ['all', 'new', 'active', 'in_review', 'contacted', 'completed', 'archived'] as StatusFilter[]
+                    ).map((st) => {
                       const active = statusFilter === st;
-                      const label = st === 'all' ? copy.filterAll : copy.statuses[st];
+                      const label =
+                        st === 'all' ? copy.filterAll : st === 'active' ? copy.filterActive : copy.statuses[st];
                       return (
                         <button
                           key={st}
@@ -1422,27 +1879,88 @@ export function AdminDashboard({
                           {label}
                         </button>
                       );
-                    },
-                  )}
+                    })}
+                  </div>
+
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <div className="relative w-full sm:w-64">
+                      <Search
+                        className="pointer-events-none absolute top-1/2 start-3 size-3.5 -translate-y-1/2 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <input
+                        ref={searchInputRef}
+                        type="search"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder={copy.searchPlaceholder}
+                        aria-label={copy.searchPlaceholder}
+                        className="h-9 w-full rounded-xl border border-border bg-card ps-8.5 pe-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="relative">
+                      <ArrowUpDown
+                        className="pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <select
+                        value={sortMode}
+                        onChange={(e) => setSortMode(e.target.value as SortMode)}
+                        aria-label={copy.sortBy}
+                        className="h-9 w-full cursor-pointer appearance-none rounded-xl border border-border bg-card ps-8 pe-7 text-xs text-foreground focus:border-accent focus:outline-none sm:w-auto"
+                      >
+                        <option value="newest">{copy.sortNewest}</option>
+                        <option value="oldest">{copy.sortOldest}</option>
+                        <option value="name">{copy.sortName}</option>
+                      </select>
+                      <ChevronDown
+                        className="pointer-events-none absolute top-1/2 end-2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleExportInquiries}
+                      disabled={filteredInquiries.length === 0}
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Download className="size-3.5" />
+                      <span>{copy.exportCsv}</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="relative w-full sm:w-72">
-                  <Search
-                    className="pointer-events-none absolute top-1/2 start-3 size-3.5 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={copy.searchPlaceholder}
-                    aria-label={copy.searchPlaceholder}
-                    className="h-9 w-full rounded-xl border border-border bg-card ps-8.5 pe-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
-                  />
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+                    {copy.liveData}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span>
+                      {copy.resultsCount
+                        .replace('{n}', String(filteredInquiries.length))
+                        .replace('{total}', String(inquiries.length))}
+                    </span>
+                    {filtersActive && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStatusFilter('all');
+                          setSearchQuery('');
+                          setSortMode('newest');
+                        }}
+                        className="font-medium text-accent-ink underline-offset-2 hover:underline"
+                      >
+                        {copy.clearFilters}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {/* High-Density Inquiries Table */}
+              {/* Inquiries — mobile cards + desktop table */}
               <div className="overflow-hidden rounded-xl border border-border bg-card">
                 {loadingInquiries ? (
                   <div className="flex items-center justify-center gap-2.5 py-16 text-xs text-muted-foreground">
@@ -1455,91 +1973,204 @@ export function AdminDashboard({
                       <Inbox className="size-5" />
                     </div>
                     <h2 className="mt-3 text-sm font-medium text-foreground">{copy.emptyTitle}</h2>
-                    <p className="mt-1 max-w-sm text-xs text-muted-foreground">{copy.emptyBody}</p>
+                    <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+                      {filtersActive ? copy.inquiriesNoMatchBody : copy.emptyBody}
+                    </p>
+                    {filtersActive && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStatusFilter('all');
+                          setSearchQuery('');
+                          setSortMode('newest');
+                        }}
+                        className="mt-4 inline-flex h-8 items-center rounded-lg border border-border bg-background px-3 text-[11px] font-medium text-foreground hover:bg-muted"
+                      >
+                        {copy.clearFilters}
+                      </button>
+                    )}
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-start text-xs">
-                      <thead>
-                        <tr className="border-b border-border bg-muted/40 text-[11px] font-medium text-muted-foreground">
-                          <th className="px-4 py-2.5 text-start">{copy.colClient}</th>
-                          <th className="px-4 py-2.5 text-start">{copy.colContact}</th>
-                          <th className="px-4 py-2.5 text-start">{copy.colPackage}</th>
-                          <th className="px-4 py-2.5 text-start">{copy.colLang}</th>
-                          <th className="px-4 py-2.5 text-start">{copy.colStatus}</th>
-                          <th className="px-4 py-2.5 text-start">{copy.colDate}</th>
-                          <th className="px-4 py-2.5 text-end">{copy.colAction}</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border">
-                        {filteredInquiries.map((item) => {
-                          const isSelected = selectedId === item.id;
-                          return (
-                            <tr
-                              key={item.id}
-                              onClick={() => setSelectedId(item.id)}
-                              className={`cursor-pointer transition-colors hover:bg-muted/45 ${
-                                isSelected ? 'bg-accent-soft/35' : ''
-                              }`}
-                            >
-                              <td className="px-4 py-2.5 font-medium text-foreground whitespace-nowrap">
-                                {item.name}
-                              </td>
-                              <td className="px-4 py-2.5 font-mono text-muted-foreground whitespace-nowrap" dir="ltr">
+                  <>
+                    {/* Mobile cards */}
+                    <div className="divide-y divide-border md:hidden">
+                      {filteredInquiries.map((item) => (
+                        <article
+                          key={item.id}
+                          onClick={() => setSelectedId(item.id)}
+                          className={`cursor-pointer px-4 py-3.5 transition-colors hover:bg-muted/40 ${
+                            selectedId === item.id ? 'bg-accent-soft/35' : ''
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-foreground">{item.name}</p>
+                              <p
+                                className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground"
+                                dir="ltr"
+                              >
                                 {item.contactInfo}
-                              </td>
-                              <td className="max-w-[200px] truncate px-4 py-2.5 text-foreground">
-                                {item.packageName}
-                              </td>
-                              <td className="px-4 py-2.5 font-mono uppercase text-muted-foreground">
-                                {item.lang}
-                              </td>
-                              <td className="px-4 py-2.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                                <select
-                                  value={item.status}
-                                  onChange={async (e) => {
-                                    const nextStatus = e.target.value as InquiryStatus;
-                                    try {
-                                      await updateInquiryAdmin(item.id, {
-                                        status: nextStatus,
-                                        adminNote: item.adminNote ?? '',
-                                      });
-                                    } catch (err) {
-                                      console.error(err);
-                                    }
-                                  }}
-                                  className={`cursor-pointer rounded-lg border px-2 py-1 text-[11px] font-medium outline-none transition-colors ${STATUS_BADGE_STYLES[item.status]}`}
-                                >
-                                  {(['new', 'in_review', 'contacted', 'completed', 'archived'] as InquiryStatus[]).map(
-                                    (st) => (
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCopyText(item.contactInfo);
+                              }}
+                              aria-label={copy.copyAction}
+                              title={copy.copyAction}
+                              className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground hover:text-foreground"
+                            >
+                              <Copy className="size-3" />
+                            </button>
+                          </div>
+
+                          <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                            <span className="max-w-[65%] truncate text-foreground">{item.packageName}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-mono uppercase">{item.lang}</span>
+                          </div>
+
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                            <select
+                              value={item.status}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) => {
+                                e.stopPropagation();
+                                void handleQuickStatusChange(item, e.target.value as InquiryStatus);
+                              }}
+                              aria-label={copy.colStatus}
+                              className={`cursor-pointer rounded-lg border px-2 py-1 text-[11px] font-medium outline-none transition-colors ${STATUS_BADGE_STYLES[item.status]}`}
+                            >
+                              {(['new', 'in_review', 'contacted', 'completed', 'archived'] as InquiryStatus[]).map(
+                                (st) => (
+                                  <option key={st} value={st} className="bg-card text-foreground">
+                                    {copy.statuses[st]}
+                                  </option>
+                                ),
+                              )}
+                            </select>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                                {formatTimestamp(item.createdAt, lang)}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedId(item.id);
+                                }}
+                                className="inline-flex h-7 items-center rounded-lg border border-border bg-background px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
+                              >
+                                {copy.inspect}
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+
+                    {/* Desktop table */}
+                    <div className="hidden overflow-x-auto md:block">
+                      <table className="w-full border-collapse text-start text-xs">
+                        <thead>
+                          <tr className="border-b border-border bg-muted/40 text-[11px] font-medium text-muted-foreground">
+                            <th className="px-4 py-2.5 text-start">{copy.colClient}</th>
+                            <th className="px-4 py-2.5 text-start">{copy.colContact}</th>
+                            <th className="px-4 py-2.5 text-start">{copy.colPackage}</th>
+                            <th className="px-4 py-2.5 text-start">{copy.colLang}</th>
+                            <th className="px-4 py-2.5 text-start">{copy.colStatus}</th>
+                            <th className="px-4 py-2.5 text-start">{copy.colDate}</th>
+                            <th className="px-4 py-2.5 text-end">{copy.colAction}</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                          {filteredInquiries.map((item) => {
+                            const isSelected = selectedId === item.id;
+                            return (
+                              <tr
+                                key={item.id}
+                                tabIndex={0}
+                                onClick={() => setSelectedId(item.id)}
+                                onKeyDown={(e) => {
+                                  if (e.target !== e.currentTarget) return;
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    setSelectedId(item.id);
+                                  }
+                                }}
+                                className={`cursor-pointer transition-colors hover:bg-muted/45 focus-visible:bg-muted/60 focus-visible:outline-none ${
+                                  isSelected ? 'bg-accent-soft/35' : ''
+                                }`}
+                              >
+                                <td className="px-4 py-2.5 font-medium text-foreground whitespace-nowrap">
+                                  {item.name}
+                                </td>
+                                <td className="px-4 py-2.5 whitespace-nowrap">
+                                  <span className="inline-flex items-center gap-1.5 font-mono text-muted-foreground">
+                                    <span dir="ltr">{item.contactInfo}</span>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleCopyText(item.contactInfo);
+                                      }}
+                                      aria-label={copy.copyAction}
+                                      title={copy.copyAction}
+                                      className="inline-flex size-5 items-center justify-center rounded-md text-muted-foreground opacity-60 transition-opacity hover:bg-muted hover:text-foreground hover:opacity-100"
+                                    >
+                                      <Copy className="size-3" />
+                                    </button>
+                                  </span>
+                                </td>
+                                <td className="max-w-[200px] truncate px-4 py-2.5 text-foreground">
+                                  {item.packageName}
+                                </td>
+                                <td className="px-4 py-2.5 font-mono uppercase text-muted-foreground">
+                                  {item.lang}
+                                </td>
+                                <td className="px-4 py-2.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                  <select
+                                    value={item.status}
+                                    onChange={(e) => {
+                                      e.stopPropagation();
+                                      void handleQuickStatusChange(item, e.target.value as InquiryStatus);
+                                    }}
+                                    aria-label={copy.colStatus}
+                                    className={`cursor-pointer rounded-lg border px-2 py-1 text-[11px] font-medium outline-none transition-colors ${STATUS_BADGE_STYLES[item.status]}`}
+                                  >
+                                    {(
+                                      ['new', 'in_review', 'contacted', 'completed', 'archived'] as InquiryStatus[]
+                                    ).map((st) => (
                                       <option key={st} value={st} className="bg-card text-foreground">
                                         {copy.statuses[st]}
                                       </option>
-                                    ),
-                                  )}
-                                </select>
-                              </td>
-                              <td className="px-4 py-2.5 font-mono text-[11px] tabular-nums text-muted-foreground whitespace-nowrap">
-                                {formatTimestamp(item.createdAt, lang)}
-                              </td>
-                              <td className="px-4 py-2.5 text-end whitespace-nowrap">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setSelectedId(item.id);
-                                  }}
-                                  className="inline-flex h-7 items-center rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
-                                >
-                                  {copy.inspect}
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                                    ))}
+                                  </select>
+                                </td>
+                                <td className="px-4 py-2.5 font-mono text-[11px] tabular-nums text-muted-foreground whitespace-nowrap">
+                                  {formatTimestamp(item.createdAt, lang)}
+                                </td>
+                                <td className="px-4 py-2.5 text-end whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedId(item.id);
+                                    }}
+                                    className="inline-flex h-7 items-center rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
+                                  >
+                                    {copy.inspect}
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
                 )}
               </div>
             </div>
@@ -1580,30 +2211,105 @@ export function AdminDashboard({
                 </div>
               </div>
 
-              {/* Project KPIs */}
+              {/* Project KPIs — clickable quick filters */}
               <div className="grid grid-cols-3 gap-3 sm:gap-4">
-                <div className="rounded-xl border border-border bg-card p-4">
-                  <p className="text-xs text-muted-foreground">{copy.projectsTotal}</p>
-                  <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-foreground">
-                    {projectKpis.total}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-border bg-card p-4">
-                  <p className="text-xs text-muted-foreground">{copy.projectsFeaturedCount}</p>
-                  <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-accent-ink">
-                    {projectKpis.featured}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-border bg-card p-4">
-                  <p className="text-xs text-muted-foreground">{copy.projectsPublishedCount}</p>
-                  <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-foreground">
-                    {projectKpis.published}
-                  </p>
-                </div>
+                {(
+                  [
+                    {
+                      key: 'total',
+                      label: copy.projectsTotal,
+                      value: projectKpis.total,
+                      filter: 'all' as ProjectFilter,
+                    },
+                    {
+                      key: 'featured',
+                      label: copy.projectsFeaturedCount,
+                      value: projectKpis.featured,
+                      filter: 'featured' as ProjectFilter,
+                    },
+                    {
+                      key: 'published',
+                      label: copy.projectsPublishedCount,
+                      value: projectKpis.published,
+                      filter: 'published' as ProjectFilter,
+                    },
+                  ] as const
+                ).map(({ key, label, value, filter: kpiFilter }) => {
+                  const active = projectFilter === kpiFilter;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setProjectFilter(kpiFilter)}
+                      className={`rounded-xl border bg-card p-4 text-start transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-sm ${
+                        active ? 'border-accent/60 ring-2 ring-accent/20' : 'border-border'
+                      }`}
+                    >
+                      <p className="text-xs text-muted-foreground">{label}</p>
+                      <p
+                        className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums ${
+                          key === 'featured' ? 'text-accent-ink' : 'text-foreground'
+                        }`}
+                      >
+                        {value}
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="rounded-xl border border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground">
                 {copy.homeLimitNote}
+              </div>
+
+              {/* Project search + filters */}
+              <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/60 p-1">
+                  {(
+                    [
+                      ['all', copy.filterAll],
+                      ['featured', copy.filterFeatured],
+                      ['published', copy.filterPublished],
+                      ['draft', copy.filterDrafts],
+                    ] as [ProjectFilter, string][]
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setProjectFilter(value)}
+                      className={`h-7 rounded-md px-2.5 text-xs font-medium transition-colors ${
+                        projectFilter === value
+                          ? 'bg-card text-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <div className="relative w-full sm:w-64">
+                    <Search
+                      className="pointer-events-none absolute top-1/2 start-3 size-3.5 -translate-y-1/2 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={projectQuery}
+                      onChange={(e) => setProjectQuery(e.target.value)}
+                      placeholder={copy.projectSearchPlaceholder}
+                      aria-label={copy.projectSearchPlaceholder}
+                      className="h-9 w-full rounded-xl border border-border bg-background ps-8.5 pe-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                  <span className="text-[11px] text-muted-foreground">
+                    {copy.projectsResultsCount
+                      .replace('{n}', String(filteredProjects.length))
+                      .replace('{total}', String(projects.length))}
+                  </span>
+                </div>
               </div>
 
               {loadingProjects ? (
@@ -1621,11 +2327,36 @@ export function AdminDashboard({
                     {copy.projectsEmptyBody}
                   </p>
                 </div>
+              ) : filteredProjects.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-4 py-16 text-center">
+                  <div className="flex size-11 items-center justify-center rounded-xl border border-border bg-muted/60 text-muted-foreground">
+                    <Search className="size-5" />
+                  </div>
+                  <h2 className="mt-3 text-sm font-medium text-foreground">{copy.projectsNoMatchTitle}</h2>
+                  <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
+                    {copy.projectsNoMatchBody}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProjectQuery('');
+                      setProjectFilter('all');
+                    }}
+                    className="mt-4 inline-flex h-8 items-center rounded-lg border border-border bg-background px-3 text-[11px] font-medium text-foreground hover:bg-muted"
+                  >
+                    {copy.clearFilters}
+                  </button>
+                </div>
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {projects.map((proj) => {
+                  {filteredProjects.map((proj) => {
                     const isBusy = togglingProjectId === proj.id;
+                    const isReordering = reorderingProjectId === proj.id;
+                    const isDuplicating = duplicatingProjectId === proj.id;
                     const confirmingDel = confirmDeleteProjectId === proj.id;
+                    const orderedPos = orderedProjectIds.indexOf(proj.id);
+                    const canMoveUp = orderedPos > 0;
+                    const canMoveDown = orderedPos >= 0 && orderedPos < orderedProjectIds.length - 1;
                     return (
                       <article
                         key={proj.id}
@@ -1645,6 +2376,32 @@ export function AdminDashboard({
                             >
                               #{proj.sortOrder}
                             </span>
+                            <div className="absolute top-2 end-2 flex flex-col gap-1">
+                              <button
+                                type="button"
+                                disabled={!canMoveUp || isReordering}
+                                onClick={() => handleMoveProject(proj, -1)}
+                                aria-label={copy.moveUp}
+                                title={copy.moveUp}
+                                className="inline-flex size-6 items-center justify-center rounded-md border border-border bg-background/90 text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                {isReordering ? (
+                                  <Loader2 className="size-3 animate-spin" />
+                                ) : (
+                                  <ChevronUp className="size-3.5" />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!canMoveDown || isReordering}
+                                onClick={() => handleMoveProject(proj, 1)}
+                                aria-label={copy.moveDown}
+                                title={copy.moveDown}
+                                className="inline-flex size-6 items-center justify-center rounded-md border border-border bg-background/90 text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                <ChevronDown className="size-3.5" />
+                              </button>
+                            </div>
                           </div>
 
                           <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
@@ -1746,6 +2503,20 @@ export function AdminDashboard({
                               </a>
                               <button
                                 type="button"
+                                disabled={isDuplicating}
+                                onClick={() => handleDuplicateProject(proj)}
+                                aria-label={copy.duplicateProject}
+                                title={copy.duplicateProject}
+                                className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-background text-foreground hover:bg-muted disabled:opacity-50"
+                              >
+                                {isDuplicating ? (
+                                  <Loader2 className="size-3.5 animate-spin" />
+                                ) : (
+                                  <Copy className="size-3.5" />
+                                )}
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => setConfirmDeleteProjectId(proj.id)}
                                 aria-label={copy.deleteBtn}
                                 className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-background text-red-600 hover:bg-red-500/10 dark:text-red-400"
@@ -1798,24 +2569,44 @@ export function AdminDashboard({
                               </p>
                             </div>
                             <div className="flex shrink-0 items-center gap-2">
+                              {adm.id.toLowerCase() === user.email?.trim().toLowerCase() && (
+                                <span className="rounded-md border border-accent/40 bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent-ink">
+                                  {copy.youLabel}
+                                </span>
+                              )}
                               <span className="rounded-md border border-border bg-muted px-2 py-0.5 text-[10px] font-medium uppercase">
                                 {adm.role}
                               </span>
-                              {!isProtected && (
-                                <button
-                                  type="button"
-                                  disabled={removing}
-                                  onClick={() => handleRemoveAdmin(adm.id)}
-                                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-background px-2 text-[11px] font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
-                                >
-                                  {removing ? (
-                                    <Loader2 className="size-3 animate-spin" />
-                                  ) : (
+                              {!isProtected &&
+                                (confirmRemoveAdminId === adm.id ? (
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      disabled={removing}
+                                      onClick={() => handleRemoveAdmin(adm.id)}
+                                      className="inline-flex h-7 items-center gap-1 rounded-lg bg-red-600 px-2 text-[11px] font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                                    >
+                                      {removing && <Loader2 className="size-3 animate-spin" />}
+                                      <span>{copy.confirmRemoveAdmin}</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmRemoveAdminId(null)}
+                                      className="inline-flex h-7 items-center rounded-lg border border-border bg-background px-2 text-[11px] font-medium text-foreground hover:bg-muted"
+                                    >
+                                      {copy.cancel}
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmRemoveAdminId(adm.id)}
+                                    className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-background px-2 text-[11px] font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
+                                  >
                                     <Trash2 className="size-3" />
-                                  )}
-                                  <span>{copy.removeAdminBtn}</span>
-                                </button>
-                              )}
+                                    <span>{copy.removeAdminBtn}</span>
+                                  </button>
+                                ))}
                             </div>
                           </li>
                         );
@@ -1863,10 +2654,41 @@ export function AdminDashboard({
         </main>
       </div>
 
+      {/* Global action toast */}
+      {toast && (
+        <div
+          key={toast.id}
+          role={toast.kind === 'error' ? 'alert' : 'status'}
+          aria-live={toast.kind === 'error' ? 'assertive' : 'polite'}
+          className={`admin-toast fixed inset-x-4 bottom-4 z-[60] flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-xs shadow-lg backdrop-blur sm:inset-x-auto sm:end-5 sm:bottom-5 sm:max-w-sm ${
+            toast.kind === 'error'
+              ? 'border-red-500/35 bg-red-500/10 text-red-700 dark:text-red-300'
+              : toast.kind === 'success'
+                ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                : 'border-border bg-card/95 text-foreground'
+          }`}
+        >
+          {toast.kind === 'error' ? (
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          ) : (
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+          )}
+          <span className="break-words leading-relaxed">{toast.message}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label={copy.cancel}
+            className="ms-1 inline-flex size-5 shrink-0 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100"
+          >
+            <X className="size-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Add / Edit Project Slide-over Drawer */}
       {projectDrawerOpen && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
+          className="admin-drawer-backdrop fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
           onClick={() => setProjectDrawerOpen(false)}
         >
           <aside
@@ -1874,7 +2696,7 @@ export function AdminDashboard({
             aria-modal="true"
             aria-label={editingProjectId ? copy.editProjectTitle : copy.newProjectTitle}
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-full max-w-lg flex-col justify-between overflow-y-auto border-s border-border bg-card p-5 shadow-2xl sm:p-6"
+            className="admin-drawer-panel flex h-full w-full max-w-lg flex-col justify-between overflow-y-auto border-s border-border bg-card p-5 shadow-2xl sm:p-6"
           >
             <form onSubmit={handleSaveProject} className="flex flex-1 flex-col justify-between gap-6">
               <div className="space-y-4">
@@ -2183,7 +3005,7 @@ export function AdminDashboard({
       {/* Slide-over Inquiry Detail Drawer */}
       {selectedInquiry && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
+          className="admin-drawer-backdrop fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
           onClick={() => setSelectedId(null)}
         >
           <aside
@@ -2191,7 +3013,7 @@ export function AdminDashboard({
             aria-modal="true"
             aria-label={copy.detailTitle}
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-full max-w-md flex-col justify-between overflow-y-auto border-s border-border bg-card p-5 shadow-2xl sm:p-6"
+            className="admin-drawer-panel flex h-full w-full max-w-md flex-col justify-between overflow-y-auto border-s border-border bg-card p-5 shadow-2xl sm:p-6"
           >
             <div>
               <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
@@ -2200,8 +3022,17 @@ export function AdminDashboard({
                     #{selectedInquiry.id.slice(0, 10).toUpperCase()}
                   </span>
                   <h2 className="mt-0.5 text-lg font-semibold text-foreground">{selectedInquiry.name}</h2>
-                  <p className="mt-0.5 font-mono text-xs text-accent-ink" dir="ltr">
-                    {selectedInquiry.contactInfo}
+                  <p className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-xs text-accent-ink" dir="ltr">
+                    <span className="break-all">{selectedInquiry.contactInfo}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyText(selectedInquiry.contactInfo)}
+                      aria-label={copy.copyAction}
+                      title={copy.copyAction}
+                      className="inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <Copy className="size-3" />
+                    </button>
                   </p>
                 </div>
                 <button
@@ -2289,7 +3120,7 @@ export function AdminDashboard({
                   }}
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                 >
-                  <span>PDF فاتورة</span>
+                  <span>{lang === 'ar' ? 'فاتورة PDF' : lang === 'fr' ? 'Facture PDF' : 'Invoice PDF'}</span>
                 </button>
               </div>
 
@@ -2307,22 +3138,7 @@ export function AdminDashboard({
                           key={st}
                           type="button"
                           disabled={savingUpdate}
-                          onClick={async () => {
-                            setDraftStatus(st);
-                            setSavingUpdate(true);
-                            setSavedNotice(false);
-                            try {
-                              await updateInquiryAdmin(selectedInquiry.id, {
-                                status: st,
-                                adminNote: draftNote,
-                              });
-                              setSavedNotice(true);
-                            } catch (err) {
-                              console.error(err);
-                            } finally {
-                              setSavingUpdate(false);
-                            }
-                          }}
+                          onClick={() => void handleDraftStatusChange(st)}
                           className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
                             active
                               ? 'border-accent bg-accent text-accent-foreground'
