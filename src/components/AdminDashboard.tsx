@@ -2242,24 +2242,44 @@ export function AdminDashboard({
               {/* Editable Status + Admin Note */}
               <div className="mt-5 space-y-3 border-t border-border pt-4">
                 <div>
-                  <label className="block text-xs font-medium text-muted-foreground" htmlFor="admin-status-select">
+                  <span className="block text-xs font-medium text-muted-foreground">
                     {copy.colStatus}
-                  </label>
-                  <select
-                    id="admin-status-select"
-                    value={draftStatus}
-                    onChange={(e) => {
-                      setDraftStatus(e.target.value as InquiryStatus);
-                      setSavedNotice(false);
-                    }}
-                    className="mt-1.5 h-9 w-full rounded-xl border border-border bg-background px-3 text-xs text-foreground focus:border-accent focus:outline-none"
-                  >
-                    {(['new', 'in_review', 'contacted', 'completed', 'archived'] as InquiryStatus[]).map((st) => (
-                      <option key={st} value={st}>
-                        {copy.statuses[st]}
-                      </option>
-                    ))}
-                  </select>
+                  </span>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {(['new', 'in_review', 'contacted', 'completed', 'archived'] as InquiryStatus[]).map((st) => {
+                      const active = draftStatus === st;
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          disabled={saving}
+                          onClick={async () => {
+                            setDraftStatus(st);
+                            setSaving(true);
+                            setSavedNotice(false);
+                            try {
+                              await updateInquiryAdmin(selectedInquiry.id, {
+                                status: st,
+                                adminNote: draftNote,
+                              });
+                              setSavedNotice(true);
+                            } catch (err) {
+                              console.error(err);
+                            } finally {
+                              setSaving(false);
+                            }
+                          }}
+                          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+                            active
+                              ? 'border-accent bg-accent text-accent-foreground'
+                              : 'border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+                          }`}
+                        >
+                          {copy.statuses[st]}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div>
