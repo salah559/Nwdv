@@ -86,7 +86,7 @@ service cloud.firestore {
     match /inquiries/{inquiryId} {
       // Strictly isolate PII to verified studio admins
       allow get: if isValidId(inquiryId) && isAdmin();
-      allow list: if isAdmin() && existing().status is string;
+      allow list: if isAdmin();
 
       // Public landing page visitors can submit project briefs with locked initial state
       allow create: if isValidId(inquiryId)
@@ -111,7 +111,7 @@ service cloud.firestore {
     // --- /admins/{adminId} ---
     match /admins/{adminId} {
       allow get: if isValidId(adminId) && isVerifiedUser() && (request.auth.uid == adminId || isAdmin());
-      allow list: if isAdmin() && existing().role == 'admin';
+      allow list: if isAdmin();
 
       allow create: if isValidId(adminId)
         && isAdmin()
