@@ -52,6 +52,7 @@ import {
   updateProjectAdmin,
 } from '../firebase';
 import { NovawebLogo } from './NovawebLogo';
+import { openPrintableQuotePdf } from '../utils/printQuotePdf';
 
 interface AdminDashboardProps {
   lang: Lang;
@@ -2237,6 +2238,41 @@ export function AdminDashboard({
                     <span>{copy.replyEmail}</span>
                   </a>
                 )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const msgLines = (selectedInquiry.message || '')
+                      .split('\n')
+                      .map((l) => l.trim())
+                      .filter(Boolean);
+                    const items = msgLines.slice(0, 8).map((line, i) => ({
+                      title: i === 0 ? selectedInquiry.packageName : `تفصيل ${i}`,
+                      details: line,
+                      priceLabel: i === 0 ? selectedInquiry.packageName : '—',
+                    }));
+                    if (!items.length) {
+                      items.push({
+                        title: selectedInquiry.packageName,
+                        details: selectedInquiry.message || '—',
+                        priceLabel: selectedInquiry.packageName,
+                      });
+                    }
+                    openPrintableQuotePdf({
+                      reference: `NW-${selectedInquiry.id.slice(0, 6).toUpperCase()}`,
+                      date: new Date().toLocaleDateString('fr-FR'),
+                      clientName: selectedInquiry.name,
+                      projectName: selectedInquiry.packageName,
+                      projectType: selectedInquiry.packageName,
+                      items,
+                      totalLabel: selectedInquiry.packageName,
+                      depositLabel: '50%',
+                      balanceLabel: '50%',
+                    });
+                  }}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                >
+                  <span>PDF فاتورة</span>
+                </button>
               </div>
 
               {/* Editable Status + Admin Note */}
