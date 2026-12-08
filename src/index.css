@@ -296,25 +296,25 @@ html[lang="ar"] body {
   animation: faq-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-@keyframes admin-drawer-in {
+@keyframes admin-modal-in {
   from {
-    opacity: 0.35;
-    transform: translateX(1.5rem);
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: translateY(0) scale(1);
   }
 }
 
-@keyframes admin-drawer-in-rtl {
+@keyframes admin-inline-panel-in {
   from {
-    opacity: 0.35;
-    transform: translateX(-1.5rem);
+    opacity: 0;
+    transform: translateY(-0.35rem);
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: translateY(0);
   }
 }
 
@@ -338,15 +338,15 @@ html[lang="ar"] body {
   }
 }
 
-.admin-drawer-panel {
-  animation: admin-drawer-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+.admin-modal-panel {
+  animation: admin-modal-in 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-[dir="rtl"] .admin-drawer-panel {
-  animation-name: admin-drawer-in-rtl;
+.admin-inline-panel {
+  animation: admin-inline-panel-in 0.18s ease-out;
 }
 
-.admin-drawer-backdrop {
+.admin-backdrop {
   animation: admin-backdrop-in 0.2s ease-out;
 }
 

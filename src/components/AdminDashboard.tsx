@@ -34,7 +34,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { Lang } from '../data/novawebData';
 import { NOVAWEB_CONTACT } from '../data/novawebData';
 import {
@@ -308,6 +308,7 @@ interface AdminCopy {
   colDate: string;
   colAction: string;
   inspect: string;
+  collapse: string;
   emptyTitle: string;
   emptyBody: string;
   inquiriesNoMatchBody: string;
@@ -437,6 +438,7 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     colDate: 'التاريخ',
     colAction: 'عرض',
     inspect: 'تفاصيل',
+    collapse: 'إخفاء',
     emptyTitle: 'لا توجد طلبات مطابقة حالياً',
     emptyBody: 'أي طلب يرسله الزوار عبر صفحة «طلب مشروع» سيظهر هنا فوراً.',
     inquiriesNoMatchBody: 'جرّب مسح البحث أو تغيير عامل التصفية لعرض بقية الطلبات.',
@@ -564,6 +566,7 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     colDate: 'Date',
     colAction: 'Action',
     inspect: 'Open',
+    collapse: 'Close',
     emptyTitle: 'No matching inquiries yet',
     emptyBody: 'Project briefs submitted through the Request Project page will appear here in real time.',
     inquiriesNoMatchBody: 'Try clearing the search or changing the filter to see the rest of the inquiries.',
@@ -691,6 +694,7 @@ const ADMIN_COPY: Record<Lang, AdminCopy> = {
     colDate: 'Date',
     colAction: 'Détails',
     inspect: 'Ouvrir',
+    collapse: 'Fermer',
     emptyTitle: 'Aucune demande correspondante',
     emptyBody: 'Les demandes envoyées depuis la page dédiée apparaîtront ici en temps réel.',
     inquiriesNoMatchBody: 'Effacez la recherche ou changez le filtre pour voir les autres demandes.',
@@ -998,12 +1002,11 @@ export function AdminDashboard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedInquiryId]);
 
-  const drawerOpen = Boolean(selectedInquiry) || projectDrawerOpen;
+  const drawerOpen = projectDrawerOpen;
   useEffect(() => {
     if (!drawerOpen) return undefined;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setSelectedId(null);
         setProjectDrawerOpen(false);
       }
     };
@@ -1252,6 +1255,222 @@ export function AdminDashboard({
       setDeleting(false);
     }
   };
+
+  const toggleInquiry = (id: string) => {
+    const willOpen = selectedId !== id;
+    setSelectedId(willOpen ? id : null);
+    if (willOpen) {
+      setSavedNotice(false);
+      setConfirmingDelete(false);
+    }
+  };
+
+  const renderInquiryPanel = (item: ProjectInquiryRecord) => (
+    <div
+      id={`inquiry-panel-${item.id}`}
+      onClick={(e) => e.stopPropagation()}
+      className="admin-inline-panel bg-muted/20 px-4 py-4 sm:px-5"
+    >
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        {/* Brief + quick reply actions */}
+        <div className="min-w-0 space-y-3">
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="rounded-xl border border-border bg-card px-3 py-2">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                {copy.colPackage}
+              </p>
+              <p className="mt-0.5 truncate text-xs font-medium text-foreground">{item.packageName}</p>
+            </div>
+            <div className="rounded-xl border border-border bg-card px-3 py-2">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                {copy.colDate}
+              </p>
+              <p className="mt-0.5 font-mono text-xs tabular-nums text-foreground">
+                {formatTimestamp(item.createdAt, lang)}
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <p className="text-[11px] font-medium text-muted-foreground">{copy.projectBrief}</p>
+            <div className="mt-1 max-h-44 overflow-y-auto whitespace-pre-wrap rounded-xl border border-border bg-card px-3 py-2.5 text-xs leading-relaxed text-foreground">
+              {item.message}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <a
+              href={`${getClientWhatsappBase(item.contactInfo)}?text=${encodeURIComponent(
+                `Hello ${item.name}, regarding your Novaweb inquiry (${item.packageName}):`,
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 text-[11px] font-medium text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
+            >
+              <MessageCircle className="size-3.5" />
+              <span>{copy.replyWhatsapp}</span>
+            </a>
+            {item.contactInfo.includes('@') && (
+              <a
+                href={`mailto:${item.contactInfo}?subject=${encodeURIComponent(`Novaweb — ${item.packageName}`)}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                <Mail className="size-3.5" />
+                <span>{copy.replyEmail}</span>
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const msgLines = (item.message || '')
+                  .split('\n')
+                  .map((line) => line.trim())
+                  .filter(Boolean);
+                const items = msgLines.slice(0, 8).map((line, index) => ({
+                  title: index === 0 ? item.packageName : `تفصيل ${index}`,
+                  details: line,
+                  priceLabel: index === 0 ? item.packageName : '—',
+                }));
+                if (!items.length) {
+                  items.push({
+                    title: item.packageName,
+                    details: item.message || '—',
+                    priceLabel: item.packageName,
+                  });
+                }
+                openPrintableQuotePdf({
+                  reference: `NW-${item.id.slice(0, 6).toUpperCase()}`,
+                  date: new Date().toLocaleDateString('fr-FR'),
+                  clientName: item.name,
+                  projectName: item.packageName,
+                  projectType: item.packageName,
+                  items,
+                  totalLabel: item.packageName,
+                  depositLabel: '50%',
+                  balanceLabel: '50%',
+                });
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              <Download className="size-3.5" />
+              <span>{lang === 'ar' ? 'فاتورة PDF' : lang === 'fr' ? 'Facture PDF' : 'Invoice PDF'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCopyText(item.contactInfo)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <Copy className="size-3.5" />
+              <span>{copy.copyAction}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Status + internal notes */}
+        <div className="min-w-0 space-y-3">
+          <div>
+            <p className="text-[11px] font-medium text-muted-foreground">{copy.colStatus}</p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {(['new', 'in_review', 'contacted', 'completed', 'archived'] as InquiryStatus[]).map((st) => {
+                const active = draftStatus === st;
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    disabled={savingUpdate}
+                    aria-pressed={active}
+                    onClick={() => void handleDraftStatusChange(st)}
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-60 ${
+                      active
+                        ? 'border-accent bg-accent text-accent-foreground'
+                        : 'border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+                    }`}
+                  >
+                    {copy.statuses[st]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor={`admin-note-${item.id}`}
+              className="block text-[11px] font-medium text-muted-foreground"
+            >
+              {copy.adminNoteLabel}
+            </label>
+            <textarea
+              id={`admin-note-${item.id}`}
+              rows={3}
+              value={draftNote}
+              onChange={(e) => {
+                setDraftNote(e.target.value);
+                setSavedNotice(false);
+              }}
+              placeholder={copy.adminNotePlaceholder}
+              className="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleSaveInquiry}
+              disabled={savingUpdate}
+              className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-foreground px-3 text-[11px] font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60"
+            >
+              {savingUpdate ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : savedNotice ? (
+                <Check className="size-3.5" />
+              ) : null}
+              <span>{savingUpdate ? copy.saving : savedNotice ? copy.saved : copy.saveChanges}</span>
+            </button>
+
+            {!confirmingDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmingDelete(true)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/5 px-2.5 text-[11px] font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
+              >
+                <Trash2 className="size-3.5" />
+                <span>{copy.deleteInquiry}</span>
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={handleDeleteInquiry}
+                  disabled={deleting}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-red-600 px-2.5 text-[11px] font-medium text-white hover:bg-red-700 disabled:opacity-60"
+                >
+                  {deleting && <Loader2 className="size-3.5 animate-spin" />}
+                  <span>{copy.confirmDelete}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(false)}
+                  className="inline-flex h-8 items-center rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
+                >
+                  {copy.cancel}
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setSelectedId(null)}
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-3.5" />
+              <span>{copy.collapse}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 
   const openNewProjectDrawer = () => {
     setEditingProjectId(null);
@@ -1995,9 +2214,11 @@ export function AdminDashboard({
                     {/* Mobile cards */}
                     <div className="divide-y divide-border md:hidden">
                       {filteredInquiries.map((item) => (
+                        <Fragment key={item.id}>
                         <article
-                          key={item.id}
-                          onClick={() => setSelectedId(item.id)}
+                          onClick={() => toggleInquiry(item.id)}
+                          aria-expanded={selectedId === item.id}
+                          aria-controls={`inquiry-panel-${item.id}`}
                           className={`cursor-pointer px-4 py-3.5 transition-colors hover:bg-muted/40 ${
                             selectedId === item.id ? 'bg-accent-soft/35' : ''
                           }`}
@@ -2059,15 +2280,25 @@ export function AdminDashboard({
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setSelectedId(item.id);
+                                  toggleInquiry(item.id);
                                 }}
-                                className="inline-flex h-7 items-center rounded-lg border border-border bg-background px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
+                                aria-expanded={selectedId === item.id}
+                                aria-controls={`inquiry-panel-${item.id}`}
+                                className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
                               >
-                                {copy.inspect}
+                                {selectedId === item.id ? copy.collapse : copy.inspect}
+                                <ChevronDown
+                                  className={`size-3 transition-transform ${
+                                    selectedId === item.id ? 'rotate-180' : ''
+                                  }`}
+                                  aria-hidden="true"
+                                />
                               </button>
                             </div>
                           </div>
                         </article>
+                        {selectedId === item.id && renderInquiryPanel(item)}
+                        </Fragment>
                       ))}
                     </div>
 
@@ -2089,15 +2320,17 @@ export function AdminDashboard({
                           {filteredInquiries.map((item) => {
                             const isSelected = selectedId === item.id;
                             return (
+                              <Fragment key={item.id}>
                               <tr
-                                key={item.id}
                                 tabIndex={0}
-                                onClick={() => setSelectedId(item.id)}
+                                aria-expanded={isSelected}
+                                aria-controls={`inquiry-panel-${item.id}`}
+                                onClick={() => toggleInquiry(item.id)}
                                 onKeyDown={(e) => {
                                   if (e.target !== e.currentTarget) return;
                                   if (e.key === 'Enter' || e.key === ' ') {
                                     e.preventDefault();
-                                    setSelectedId(item.id);
+                                    toggleInquiry(item.id);
                                   }
                                 }}
                                 className={`cursor-pointer transition-colors hover:bg-muted/45 focus-visible:bg-muted/60 focus-visible:outline-none ${
@@ -2157,14 +2390,30 @@ export function AdminDashboard({
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      setSelectedId(item.id);
+                                      toggleInquiry(item.id);
                                     }}
-                                    className="inline-flex h-7 items-center rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
+                                    aria-expanded={isSelected}
+                                    aria-controls={`inquiry-panel-${item.id}`}
+                                    className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-card px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
                                   >
-                                    {copy.inspect}
+                                    {isSelected ? copy.collapse : copy.inspect}
+                                    <ChevronDown
+                                      className={`size-3 transition-transform ${
+                                        isSelected ? 'rotate-180' : ''
+                                      }`}
+                                      aria-hidden="true"
+                                    />
                                   </button>
                                 </td>
                               </tr>
+                              {isSelected && (
+                                <tr>
+                                  <td colSpan={7} className="p-0">
+                                    {renderInquiryPanel(item)}
+                                  </td>
+                                </tr>
+                              )}
+                              </Fragment>
                             );
                           })}
                         </tbody>
@@ -2685,10 +2934,10 @@ export function AdminDashboard({
         </div>
       )}
 
-      {/* Add / Edit Project Slide-over Drawer */}
+      {/* Add / Edit Project Modal */}
       {projectDrawerOpen && (
         <div
-          className="admin-drawer-backdrop fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
+          className="admin-backdrop fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/55 p-3 backdrop-blur-sm sm:items-center sm:p-6"
           onClick={() => setProjectDrawerOpen(false)}
         >
           <aside
@@ -2696,9 +2945,9 @@ export function AdminDashboard({
             aria-modal="true"
             aria-label={editingProjectId ? copy.editProjectTitle : copy.newProjectTitle}
             onClick={(e) => e.stopPropagation()}
-            className="admin-drawer-panel flex h-full w-full max-w-lg flex-col justify-between overflow-y-auto border-s border-border bg-card p-5 shadow-2xl sm:p-6"
+            className="admin-modal-panel my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:p-6"
           >
-            <form onSubmit={handleSaveProject} className="flex flex-1 flex-col justify-between gap-6">
+            <form onSubmit={handleSaveProject} className="flex flex-col gap-6">
               <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-border pb-4">
                   <h2 className="text-lg font-semibold text-foreground">
@@ -2998,225 +3247,6 @@ export function AdminDashboard({
                 </button>
               </div>
             </form>
-          </aside>
-        </div>
-      )}
-
-      {/* Slide-over Inquiry Detail Drawer */}
-      {selectedInquiry && (
-        <div
-          className="admin-drawer-backdrop fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
-          onClick={() => setSelectedId(null)}
-        >
-          <aside
-            role="dialog"
-            aria-modal="true"
-            aria-label={copy.detailTitle}
-            onClick={(e) => e.stopPropagation()}
-            className="admin-drawer-panel flex h-full w-full max-w-md flex-col justify-between overflow-y-auto border-s border-border bg-card p-5 shadow-2xl sm:p-6"
-          >
-            <div>
-              <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
-                <div>
-                  <span className="font-mono text-[11px] text-muted-foreground" dir="ltr">
-                    #{selectedInquiry.id.slice(0, 10).toUpperCase()}
-                  </span>
-                  <h2 className="mt-0.5 text-lg font-semibold text-foreground">{selectedInquiry.name}</h2>
-                  <p className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-xs text-accent-ink" dir="ltr">
-                    <span className="break-all">{selectedInquiry.contactInfo}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyText(selectedInquiry.contactInfo)}
-                      aria-label={copy.copyAction}
-                      title={copy.copyAction}
-                      className="inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    >
-                      <Copy className="size-3" />
-                    </button>
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedId(null)}
-                  aria-label={copy.cancel}
-                  className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-background text-foreground hover:bg-muted"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-
-              <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
-                <div className="rounded-xl border border-border bg-muted/40 p-3">
-                  <p className="text-[11px] text-muted-foreground">{copy.colPackage}</p>
-                  <p className="mt-1 font-medium text-foreground">{selectedInquiry.packageName}</p>
-                </div>
-                <div className="rounded-xl border border-border bg-muted/40 p-3">
-                  <p className="text-[11px] text-muted-foreground">{copy.colDate}</p>
-                  <p className="mt-1 font-mono tabular-nums text-foreground">
-                    {formatTimestamp(selectedInquiry.createdAt, lang)}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-4">
-                <p className="text-xs font-medium text-muted-foreground">{copy.projectBrief}</p>
-                <div className="mt-1.5 rounded-xl border border-border bg-background p-3.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
-                  {selectedInquiry.message}
-                </div>
-              </div>
-
-              {/* Direct Reply Shortcuts */}
-              <div className="mt-4 flex flex-wrap gap-2">
-                <a
-                  href={`${getClientWhatsappBase(selectedInquiry.contactInfo)}?text=${encodeURIComponent(
-                    `Hello ${selectedInquiry.name}, regarding your Novaweb inquiry (${selectedInquiry.packageName}):`,
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 text-xs font-medium text-accent-ink hover:opacity-90"
-                >
-                  <MessageCircle className="size-3.5" />
-                  <span>{copy.replyWhatsapp}</span>
-                </a>
-                {selectedInquiry.contactInfo.includes('@') && (
-                  <a
-                    href={`mailto:${selectedInquiry.contactInfo}?subject=${encodeURIComponent(`Novaweb — ${selectedInquiry.packageName}`)}`}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted"
-                  >
-                    <Mail className="size-3.5" />
-                    <span>{copy.replyEmail}</span>
-                  </a>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const msgLines = (selectedInquiry.message || '')
-                      .split('\n')
-                      .map((l) => l.trim())
-                      .filter(Boolean);
-                    const items = msgLines.slice(0, 8).map((line, i) => ({
-                      title: i === 0 ? selectedInquiry.packageName : `تفصيل ${i}`,
-                      details: line,
-                      priceLabel: i === 0 ? selectedInquiry.packageName : '—',
-                    }));
-                    if (!items.length) {
-                      items.push({
-                        title: selectedInquiry.packageName,
-                        details: selectedInquiry.message || '—',
-                        priceLabel: selectedInquiry.packageName,
-                      });
-                    }
-                    openPrintableQuotePdf({
-                      reference: `NW-${selectedInquiry.id.slice(0, 6).toUpperCase()}`,
-                      date: new Date().toLocaleDateString('fr-FR'),
-                      clientName: selectedInquiry.name,
-                      projectName: selectedInquiry.packageName,
-                      projectType: selectedInquiry.packageName,
-                      items,
-                      totalLabel: selectedInquiry.packageName,
-                      depositLabel: '50%',
-                      balanceLabel: '50%',
-                    });
-                  }}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-                >
-                  <span>{lang === 'ar' ? 'فاتورة PDF' : lang === 'fr' ? 'Facture PDF' : 'Invoice PDF'}</span>
-                </button>
-              </div>
-
-              {/* Editable Status + Admin Note */}
-              <div className="mt-5 space-y-3 border-t border-border pt-4">
-                <div>
-                  <span className="block text-xs font-medium text-muted-foreground">
-                    {copy.colStatus}
-                  </span>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {(['new', 'in_review', 'contacted', 'completed', 'archived'] as InquiryStatus[]).map((st) => {
-                      const active = draftStatus === st;
-                      return (
-                        <button
-                          key={st}
-                          type="button"
-                          disabled={savingUpdate}
-                          onClick={() => void handleDraftStatusChange(st)}
-                          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
-                            active
-                              ? 'border-accent bg-accent text-accent-foreground'
-                              : 'border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground'
-                          }`}
-                        >
-                          {copy.statuses[st]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-muted-foreground" htmlFor="admin-note-input">
-                    {copy.adminNoteLabel}
-                  </label>
-                  <textarea
-                    id="admin-note-input"
-                    rows={3}
-                    value={draftNote}
-                    onChange={(e) => {
-                      setDraftNote(e.target.value);
-                      setSavedNotice(false);
-                    }}
-                    placeholder={copy.adminNotePlaceholder}
-                    className="mt-1.5 w-full rounded-xl border border-border bg-background p-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Footer Actions */}
-            <div className="mt-6 space-y-2.5 border-t border-border pt-4">
-              <button
-                type="button"
-                onClick={handleSaveInquiry}
-                disabled={savingUpdate}
-                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-foreground px-4 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60"
-              >
-                {savingUpdate ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : savedNotice ? (
-                  <Check className="size-4" />
-                ) : null}
-                <span>{savingUpdate ? copy.saving : savedNotice ? copy.saved : copy.saveChanges}</span>
-              </button>
-
-              {!confirmingDelete ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmingDelete(true)}
-                  className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-4 text-xs font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
-                >
-                  <Trash2 className="size-3.5" />
-                  <span>{copy.deleteInquiry}</span>
-                </button>
-              ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={handleDeleteInquiry}
-                    disabled={deleting}
-                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-red-600 px-3 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-60"
-                  >
-                    {deleting && <Loader2 className="size-3.5 animate-spin" />}
-                    <span>{copy.confirmDelete}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmingDelete(false)}
-                    className="inline-flex h-9 items-center justify-center rounded-xl border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted"
-                  >
-                    {copy.cancel}
-                  </button>
-                </div>
-              )}
-            </div>
           </aside>
         </div>
       )}
