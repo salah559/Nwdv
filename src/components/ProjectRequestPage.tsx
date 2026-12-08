@@ -86,6 +86,7 @@ export function ProjectRequestPage({
   const [name, setName] = useState('');
   const [contactInfo, setContactInfo] = useState('');
   const [message, setMessage] = useState('');
+  const [pricingBreakdown, setPricingBreakdown] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -115,11 +116,12 @@ export function ProjectRequestPage({
     setSubmitting(true);
     try {
       const pkg = selectedPackage.trim() || content.pricingSection.tiers[0]?.name || 'Custom Project';
+      const fullMessage = [message.trim(), pricingBreakdown.trim()].filter(Boolean).join('\n\n') || 'طلب عبر الموقع';
       const createdId = await submitProjectInquiry({
         name,
         contactInfo,
         packageName: pkg,
-        message: message.trim() || 'طلب عبر الموقع',
+        message: fullMessage,
         lang,
       });
       setLastSubmittedId(createdId);
@@ -327,7 +329,10 @@ export function ProjectRequestPage({
                 <PricingCalculator
                   lang={lang}
                   selectedPackage={selectedPackage}
-                  onSelectEstimate={(summary) => onChangeSelectedPackage(summary)}
+                  onSelectEstimate={(summary, detailed) => {
+                    onChangeSelectedPackage(summary);
+                    if (detailed) setPricingBreakdown(detailed);
+                  }}
                 />
 
                 <div>

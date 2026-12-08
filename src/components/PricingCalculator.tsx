@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { Lang } from '../data/novawebData';
+import { openPrintableQuotePdf, type QuoteLineItem } from '../utils/printQuotePdf';
 import {
   ANIMATION_OPTIONS,
   AVAILABLE_LANGUAGES,
@@ -63,7 +64,7 @@ export function saveStoredExchangeRate(rate: number): ExchangeRateConfig {
 interface PricingCalculatorProps {
   lang: Lang;
   selectedPackage?: string;
-  onSelectEstimate: (summary: string) => void;
+  onSelectEstimate: (summary: string, detailedBreakdown?: string) => void;
 }
 
 type Currency = 'DA' | 'USDT';
@@ -252,10 +253,44 @@ export function PricingCalculator({ lang, selectedPackage, onSelectEstimate }: P
       lang === 'ar' ? 'لغات' : 'Langs'
     } | ${fmt(calc.finalOneTimeDzd)}`;
 
+  const buildDetailedBreakdown = () => {
+    const lines: string[] = [
+      `[${quoteRef}] ${service?.label[lang]} (${fmt(calc.finalOneTimeDzd)})`,
+      `- الصفحات: ${PAGE_TIERS.find((p) => p.id === pageTierId)?.label[lang]}`,
+      `- اللغات (${selectedLangs.length}): ${selectedLangs.join(', ')}${proTranslation ? ' + ترجمة احترافية' : ''}`,
+      `- التصميم: ${DESIGN_LEVELS.find((d) => d.id === designId)?.label[lang]}`,
+    ];
+    if (selectedAnims.length) lines.push(`- الأنيميشن: ${selectedAnims.join(', ')}`);
+    if (selectedFeatures.length) lines.push(`- الميزات: ${selectedFeatures.join(', ')}`);
+    if (selectedDelivery.length) lines.push(`- التوصيل: ${selectedDelivery.join(', ')}`);
+    if (selectedPayments.length) lines.push(`- الدفع: ${selectedPayments.join(', ')}`);
+    if (calc.annualRecurringDzd > 0) lines.push(`- سنوياً (نطاق/استضافة): ${fmt(calc.annualRecurringDzd)}`);
+    if (calc.monthlyRecurringDzd > 0) lines.push(`- شهرياً (صيانة): ${fmt(calc.monthlyRecurringDzd)}`);
+    return lines.join('\n');
+  };
+
   useEffect(() => {
     if (!enabled) return;
-    onSelectEstimate(buildSummaryText());
-  }, [enabled, service, selectedLangs.length, calc.finalOneTimeDzd, currency, lang]);
+    onSelectEstimate(buildSummaryText(), buildDetailedBreakdown());
+  }, [
+    enabled,
+    service,
+    pageTierId,
+    selectedLangs,
+    proTranslation,
+    designId,
+    selectedAnims,
+    selectedFeatures,
+    selectedDelivery,
+    selectedPayments,
+    complexityId,
+    priorityId,
+    domainCom,
+    hostingId,
+    maintenanceId,
+    currency,
+    lang,
+  ]);
 
   const handleCopy = async () => {
     try {
@@ -781,8 +816,51 @@ export function PricingCalculator({ lang, selectedPackage, onSelectEstimate }: P
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
-              title={lang === 'ar' ? 'طباعة / PDF' : 'Print / PDF'}
+              onClick={() => {
+                const items: QuoteLineItem[] = [
+                  {
+                    title: service?.label[lang] ?? 'Project',
+                    details: service?.description[lang] ?? '',
+                    priceLabel: fmt(service?.basePriceDzd ?? 0),
+                  },
+                ];
+                const pt = PAGE_TIERS.find((p) => p.id === pageTierId);
+                if (pt && pt.extraPages > 0 && !service?.isSinglePage) {
+                  items.push({
+                    title: 'صفحات إضافية',
+                    details: pt.label[lang],
+                    priceLabel: fmt(pt.extraPages * 5000),
+                  });
+                }
+                if (selectedLangs.length > 1) {
+                  items.push({
+                    title: 'دعم تعدد اللغات',
+                    details: selectedLangs.join(', '),
+                    priceLabel: fmt((selectedLangs.length - 1) * 12000),
+                  });
+                }
+                const dl = DESIGN_LEVELS.find((d) => d.id === designId);
+                if (dl && dl.priceDzd > 0) {
+                  items.push({
+                    title: 'ترقية التصميم',
+                    details: dl.label[lang],
+                    priceLabel: fmt(dl.priceDzd),
+                  });
+                }
+                const half = Math.round(calc.finalOneTimeDzd / 2);
+                openPrintableQuotePdf({
+                  reference: quoteRef,
+                  date: new Date().toLocaleDateString('fr-FR'),
+                  clientName: 'عميل Novaweb',
+                  projectName: service?.label[lang] ?? 'مشروع رقمي',
+                  projectType: service?.label[lang] ?? '',
+                  items,
+                  totalLabel: fmt(calc.finalOneTimeDzd),
+                  depositLabel: fmt(half),
+                  balanceLabel: fmt(calc.finalOneTimeDzd - half),
+                });
+              }}
+              title={lang === 'ar' ? 'تحميل فاتورة PDF' : 'Download Quote PDF'}
               className="inline-flex size-9 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground hover:text-foreground"
             >
               <Printer className="size-4" />
