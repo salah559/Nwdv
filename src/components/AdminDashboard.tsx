@@ -1629,7 +1629,7 @@ export function AdminDashboard({
                     return (
                       <article
                         key={proj.id}
-                        className="flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-4"
+                        className="flex flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-card/95 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-md"
                       >
                         <div>
                           <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-border bg-muted">
