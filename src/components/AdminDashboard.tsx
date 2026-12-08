@@ -320,6 +320,18 @@ function formatTimestamp(ts: ProjectInquiryRecord['createdAt'], lang: Lang): str
   }
 }
 
+function getClientWhatsappBase(contactInfo: string): string {
+  if (contactInfo.includes('@')) return NOVAWEB_CONTACT.whatsappBase;
+  const digits = contactInfo.replace(/\D/g, '');
+  if (digits.length < 8) return NOVAWEB_CONTACT.whatsappBase;
+  const normalized = digits.startsWith('00')
+    ? digits.slice(2)
+    : digits.startsWith('0') && digits.length === 10
+      ? `213${digits.slice(1)}`
+      : digits;
+  return `https://wa.me/${normalized}`;
+}
+
 export function AdminDashboard({
   lang,
   onChangeLang,
@@ -1099,7 +1111,7 @@ export function AdminDashboard({
               {/* Direct Reply Shortcuts */}
               <div className="mt-4 flex flex-wrap gap-2">
                 <a
-                  href={`${NOVAWEB_CONTACT.whatsappBase}?text=${encodeURIComponent(
+                  href={`${getClientWhatsappBase(selectedInquiry.contactInfo)}?text=${encodeURIComponent(
                     `Hello ${selectedInquiry.name}, regarding your Novaweb inquiry (${selectedInquiry.packageName}):`,
                   )}`}
                   target="_blank"

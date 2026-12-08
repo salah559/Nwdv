@@ -1,3 +1,4 @@
+import { getAnalytics, isSupported as isAnalyticsSupported, type Analytics } from 'firebase/analytics';
 import { initializeApp } from 'firebase/app';
 import {
   browserLocalPersistence,
@@ -26,14 +27,42 @@ import {
   type Timestamp,
   updateDoc,
 } from 'firebase/firestore';
-import firebaseConfig from '../firebase-applet-config.json';
 import type { Lang } from './data/novawebData';
 
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'hjkkjgkj54@gmail.com';
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+};
+
+export const BOOTSTRAPPED_ADMIN_EMAIL = (
+  import.meta.env.VITE_ADMIN_EMAIL || 'bouazzasalah120120@gmail.com'
+)
+  .trim()
+  .toLowerCase();
 
 export const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+const databaseId = import.meta.env.VITE_FIREBASE_DATABASE_ID?.trim();
+export const db = databaseId ? getFirestore(app, databaseId) : getFirestore(app);
 export const auth = getAuth(app);
+
+export let analytics: Analytics | null = null;
+if (typeof window !== 'undefined' && firebaseConfig.measurementId) {
+  isAnalyticsSupported()
+    .then((supported) => {
+      if (supported) {
+        analytics = getAnalytics(app);
+      }
+    })
+    .catch(() => {
+      // Analytics unsupported in restricted browser environments
+    });
+}
 
 setPersistence(auth, browserLocalPersistence).catch(() => {
   // Fallback gracefully if third-party storage is restricted in embedded preview
@@ -166,7 +195,7 @@ export async function signOutAdmin(): Promise<void> {
 
 export async function checkIsUserAdmin(user: User | null): Promise<boolean> {
   if (!user || !user.emailVerified) return false;
-  if (user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()) {
+  if (user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL) {
     return true;
   }
 
@@ -175,7 +204,6 @@ export async function checkIsUserAdmin(user: User | null): Promise<boolean> {
     const snap = await getDoc(doc(db, 'admins', user.uid));
     return snap.exists() && snap.data()?.role === 'admin';
   } catch (error) {
-    // Non-admins querying their own non-existent admin doc may get permission-denied if rules restrict; treat cleanly
     if (error instanceof Error && error.message.toLowerCase().includes('permission')) {
       return false;
     }

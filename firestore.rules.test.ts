@@ -14,8 +14,8 @@ export async function runInquiryAndAdminRulesTests() {
 
   const anonDb = testEnv.unauthenticatedContext().firestore();
   const nonAdminDb = testEnv.authenticatedContext('user_123', { email: 'visitor@example.com', email_verified: true }).firestore();
-  const spoofedAdminDb = testEnv.authenticatedContext('spoof_1', { email: 'hjkkjgkj54@gmail.com', email_verified: false }).firestore();
-  const adminDb = testEnv.authenticatedContext('admin_1', { email: 'hjkkjgkj54@gmail.com', email_verified: true }).firestore();
+  const spoofedAdminDb = testEnv.authenticatedContext('spoof_1', { email: 'bouazzasalah120120@gmail.com', email_verified: false }).firestore();
+  const adminDb = testEnv.authenticatedContext('admin_1', { email: 'bouazzasalah120120@gmail.com', email_verified: true }).firestore();
 
   const validPayload = {
     name: 'Karim Mansouri',
