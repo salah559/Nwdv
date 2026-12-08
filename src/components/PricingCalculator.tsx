@@ -125,13 +125,6 @@ export function PricingCalculator({ lang, selectedPackage, onSelectEstimate }: P
       setServiceId(match.id);
     }
   }, [selectedPackage]);
-    window.addEventListener('novaweb-rate-updated', syncRate);
-    window.addEventListener('storage', syncRate);
-    return () => {
-      window.removeEventListener('novaweb-rate-updated', syncRate);
-      window.removeEventListener('storage', syncRate);
-    };
-  }, []);
 
   const categoryServices = useMemo(
     () => PRICING_SERVICES.filter((s) => s.category === category),
