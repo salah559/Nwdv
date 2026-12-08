@@ -18,6 +18,7 @@ import type { Lang, StudioContent } from '../data/novawebData';
 import { NOVAWEB_CONTACT } from '../data/novawebData';
 import { submitProjectInquiry } from '../firebase';
 import { NovawebLogo } from './NovawebLogo';
+import { PricingCalculator } from './PricingCalculator';
 
 interface ProjectRequestPageProps {
   content: StudioContent;
@@ -322,6 +323,11 @@ export function ProjectRequestPage({
                     <option value="Novaweb Profile">Novaweb Profile (username.novawebdv.com)</option>
                   </select>
                 </div>
+
+                <PricingCalculator
+                  lang={lang}
+                  onSelectEstimate={(summary) => onChangeSelectedPackage(summary)}
+                />
 
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-muted-foreground" htmlFor="req-message">
