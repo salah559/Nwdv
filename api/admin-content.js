@@ -17,13 +17,25 @@ export default async function handler(req, res) {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Cache-Control', 'no-store');
 
+  if (typeof req.body === 'string') {
+    try {
+      req.body = JSON.parse(req.body);
+    } catch {
+      req.body = {};
+    }
+  }
+  if (!req.body || typeof req.body !== 'object') {
+    req.body = {};
+  }
+
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = url.pathname;
-  // e.g. /api/admin/projects, /api/admin/articles, etc.
+  // e.g. /api/admin/projects, /admin/projects, /projects, etc.
   const parts = pathname.split('/').filter(Boolean);
-  // parts[0] = 'api', parts[1] = 'admin', parts[2] = resource type (projects, articles, etc.), parts[3] = optional id
-  const resource = parts[2] || '';
-  const resourceId = parts[3] || null;
+  const adminIdx = parts.indexOf('admin');
+  const resourceIdx = adminIdx !== -1 ? adminIdx + 1 : (parts[0] === 'api' ? 1 : 0);
+  const resource = parts[resourceIdx] || '';
+  const resourceId = parts[resourceIdx + 1] || null;
 
   // Determine required permission based on resource and method
   let requiredPermission = 'content.manage';

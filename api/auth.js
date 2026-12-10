@@ -26,10 +26,21 @@ export default async function handler(req, res) {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Cache-Control', 'no-store');
 
-  const path = req.path || '';
+  const path = req.path || (req.url ? req.url.split('?')[0] : '');
   const method = req.method;
   const ip = getClientIp(req);
   const userAgent = req.headers['user-agent'] || '';
+
+  if (typeof req.body === 'string') {
+    try {
+      req.body = JSON.parse(req.body);
+    } catch {
+      req.body = {};
+    }
+  }
+  if (!req.body || typeof req.body !== 'object') {
+    req.body = {};
+  }
 
   // Enforce CSRF validation for mutating requests (POST) unless using API key header
   if (method === 'POST') {
