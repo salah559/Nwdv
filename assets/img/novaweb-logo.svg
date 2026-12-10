@@ -1,0 +1,10 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="900" height="260" viewBox="0 0 900 260" role="img" aria-label="NovaWeb logo">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;display=swap');
+    </style>
+  </defs>
+  <rect width="900" height="260" fill="#FFFFFF"/>
+  <text x="90" y="150" font-family="'Instrument Serif', Georgia, 'Times New Roman', serif" font-size="140" fill="#1A1A1A" letter-spacing="-2">NovaWeb</text>
+  <circle cx="700" cy="96" r="14" fill="#82CAFA"/>
+</svg>

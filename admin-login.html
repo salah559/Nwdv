@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Authentication — NovaWeb</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/novaweb-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    body { background: var(--paper-warm, #f8fafc); min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: 'DM Sans', sans-serif; }
+    .auth-card { background: #fff; border: 1px solid var(--line, #e2e8f0); border-radius: 12px; padding: 40px; width: 100%; max-width: 440px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05); }
+    .auth-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; font-weight: 700; font-size: 20px; color: var(--ink, #0f172a); text-decoration: none; }
+    .auth-logo svg { width: 32px; height: 32px; }
+    .field { margin-bottom: 18px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--ink, #0f172a); }
+    .field input { width: 100%; padding: 10px 14px; border: 1px solid var(--line, #cbd5e1); border-radius: 6px; font-size: 14px; font-family: inherit; }
+    .field input:focus { outline: none; border-color: var(--accent, #0284c7); box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15); }
+    .btn-full { width: 100%; padding: 12px; background: var(--ink, #0f172a); color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer; transition: background 0.2s; }
+    .btn-full:hover { background: #1e293b; }
+    .auth-error { margin-top: 14px; padding: 10px; background: #fee2e2; color: #b91c1c; border-radius: 6px; font-size: 13px; display: none; }
+    .auth-tab { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid var(--line, #e2e8f0); padding-bottom: 10px; }
+    .auth-tab button { background: none; border: none; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--ink-muted, #64748b); padding: 4px 8px; border-radius: 4px; }
+    .auth-tab button.active { color: var(--ink, #0f172a); background: var(--line-light, #f1f5f9); }
+  </style>
+</head>
+<body>
+  <div class="auth-card">
+    <a class="auth-logo" href="index.html">
+      <svg viewBox="146 244 708 512" aria-hidden="true"><polygon class="nw-fold nw-fold--1" points="244,280 328,280 502,720 418,720"/><polygon class="nw-fold nw-fold--2" points="498,280 582,280 756,720 672,720"/><polygon class="nw-bar nw-bar--1" points="244,280 328,280 248,720 164,720"/><polygon class="nw-bar nw-bar--2" points="498,280 582,280 502,720 418,720"/><polygon class="nw-bar nw-bar--3" points="752,280 836,280 756,720 672,720"/></svg>
+      <span>NovaWeb <span style="font-size:12px; font-weight:500; color:var(--ink-muted); margin-left:6px;">Admin Portal</span></span>
+    </a>
+
+    <div class="auth-tab">
+      <button type="button" id="tab-login" class="active" onclick="switchMode('login')">Sign In</button>
+      <button type="button" id="tab-bootstrap" onclick="switchMode('bootstrap')">Super Admin Bootstrap</button>
+    </div>
+
+    <form id="auth-form" onsubmit="handleAuth(event)">
+      <div id="bootstrap-fields" style="display:none;">
+        <div class="field">
+          <label>Display Name *</label>
+          <input type="text" id="displayName" placeholder="Administrator Name">
+        </div>
+      </div>
+      <div class="field">
+        <label>Email Address *</label>
+        <input type="email" id="email" required placeholder="admin@novawebdv.com">
+      </div>
+      <div class="field">
+        <label>Password * (min 8 chars)</label>
+        <input type="password" id="password" required placeholder="••••••••">
+      </div>
+      <button type="submit" id="submit-btn" class="btn-full">Sign In to Dashboard</button>
+      <div id="auth-error" class="auth-error"></div>
+    </form>
+  </div>
+
+  <script>
+    let mode = 'login';
+    function switchMode(m) {
+      mode = m;
+      document.getElementById('tab-login').className = m === 'login' ? 'active' : '';
+      document.getElementById('tab-bootstrap').className = m === 'bootstrap' ? 'active' : '';
+      document.getElementById('bootstrap-fields').style.display = m === 'bootstrap' ? 'block' : 'none';
+      document.getElementById('submit-btn').textContent = m === 'login' ? 'Sign In to Dashboard' : 'Claim Super Administrator';
+      document.getElementById('auth-error').style.display = 'none';
+    }
+
+    async function handleAuth(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('auth-error');
+      errEl.style.display = 'none';
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const displayName = document.getElementById('displayName').value.trim();
+
+      const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/bootstrap';
+      const payload = mode === 'login' ? { email, password } : { email, password, displayName };
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || 'Authentication failed');
+        }
+        if (data.csrfToken) {
+          document.cookie = `novaweb_csrf=${encodeURIComponent(data.csrfToken)}; Path=/; SameSite=Lax`;
+        }
+        window.location.href = '/admin.html';
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = 'block';
+      }
+    }
+  </script>
+</body>
+</html>

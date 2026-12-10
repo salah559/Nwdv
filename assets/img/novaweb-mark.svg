@@ -1,0 +1,7 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <polygon points="244,280 328,280 502,720 418,720" fill="#82CAFA"/>
+  <polygon points="498,280 582,280 756,720 672,720" fill="#82CAFA"/>
+  <polygon points="244,280 328,280 248,720 164,720" fill="currentColor"/>
+  <polygon points="498,280 582,280 502,720 418,720" fill="currentColor"/>
+  <polygon points="752,280 836,280 756,720 672,720" fill="currentColor"/>
+</svg>

@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
+
+#novaweb-pricing-engine {
+  font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+}
+
+#novaweb-pricing-engine .nw-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  #novaweb-pricing-engine button,
+  #novaweb-pricing-engine input,
+  #novaweb-pricing-engine select {
+    min-height: 40px;
+  }
+}
+

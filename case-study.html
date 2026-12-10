@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="NovaWeb case study — a closer look at the problem, the approach, and the solution.">
+  <title>Case Study — NovaWeb</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/novaweb-icon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Case Study — NovaWeb">
+  <meta property="og:description" content="NovaWeb case study — a closer look at the problem, the approach, and the solution.">
+  <meta property="og:image" content="assets/img/novaweb-logo-horizontal.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-en="Skip to content" data-fr="Aller au contenu">Skip to content</a>
+  <header class="site-header" role="banner">
+    <div class="nav-bar">
+      <a class="brand" href="index.html" aria-label="NovaWeb home"><svg class="brand-emblem" viewBox="146 244 708 512" aria-hidden="true"><polygon class="nw-fold nw-fold--1" points="244,280 328,280 502,720 418,720"/><polygon class="nw-fold nw-fold--2" points="498,280 582,280 756,720 672,720"/><polygon class="nw-bar nw-bar--1" points="244,280 328,280 248,720 164,720"/><polygon class="nw-bar nw-bar--2" points="498,280 582,280 502,720 418,720"/><polygon class="nw-bar nw-bar--3" points="752,280 836,280 756,720 672,720"/></svg><span class="brand-word">Nova<span class="brand-accent">Web</span><span class="brand-dot-inline" aria-hidden="true"></span></span></a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="services.html" data-nav="services.html" data-en="Services" data-fr="Services">Services</a>
+        <a href="work.html" data-nav="work.html" data-en="Work" data-fr="Réalisations">Work</a>
+        <a href="about.html" data-nav="about.html" data-en="About" data-fr="À propos">About</a>
+        <a href="process.html" data-nav="process.html" data-en="Process" data-fr="Processus">Process</a>
+        <a href="insights.html" data-nav="insights.html" data-en="Insights" data-fr="Articles">Insights</a>
+        <a href="contact.html" data-nav="contact.html" data-en="Contact" data-fr="Contact">Contact</a>
+      </nav>
+      <div class="nav-right">
+        <div class="lang-switch" aria-label="Language switcher"><button type="button" data-lang="en" class="active" aria-pressed="true">EN</button><span class="lang-sep" aria-hidden="true">/</span><button type="button" data-lang="fr" aria-pressed="false">FR</button><span class="lang-sep" aria-hidden="true">/</span><button type="button" data-lang="ar" aria-pressed="false">AR</button></div>
+        <div class="nav-cta"><a class="btn btn-primary" href="start-project.html" data-en="Start a project <span class='arrow' aria-hidden='true'>&rarr;</span>" data-fr="Démarrer un projet <span class='arrow' aria-hidden='true'>&rarr;</span>">Start a project <span class="arrow" aria-hidden="true">&rarr;</span></a></div>
+        <button class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav"><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+  <div class="mobile-nav" id="mobile-nav">
+    <div class="mobile-nav-links">
+      <a href="services.html"><span data-en="Services" data-fr="Services">Services</span><span class="nav-index">01</span></a>
+      <a href="work.html"><span data-en="Work" data-fr="Réalisations">Work</span><span class="nav-index">02</span></a>
+      <a href="about.html"><span data-en="About" data-fr="À propos">About</span><span class="nav-index">03</span></a>
+      <a href="process.html"><span data-en="Process" data-fr="Processus">Process</span><span class="nav-index">04</span></a>
+      <a href="insights.html"><span data-en="Insights" data-fr="Articles">Insights</span><span class="nav-index">05</span></a>
+      <a href="contact.html"><span data-en="Contact" data-fr="Contact">Contact</span><span class="nav-index">06</span></a>
+    </div>
+    <div class="mobile-nav-cta"><a class="btn btn-primary" href="start-project.html" data-en="Start a project <span class='arrow' aria-hidden='true'>&rarr;</span>" data-fr="Démarrer un projet <span class='arrow' aria-hidden='true'>&rarr;</span>">Start a project <span class="arrow" aria-hidden="true">&rarr;</span></a></div>
+    <div class="mobile-nav-meta"><p><a href="mailto:novawebdv@gmail.com">novawebdv@gmail.com</a></p><p data-en="Oran, Algeria" data-fr="Oran, Algérie">Oran, Algeria</p></div>
+  </div>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container">
+        <div class="page-hero-inner">
+          <div>
+            <p class="eyebrow" id="cs-eyebrow" data-en="Case study" data-fr="Étude de cas">Case study</p>
+            <h1 class="page-title" id="cs-title">Project</h1>
+          </div>
+          <p class="page-lead" id="cs-lead"></p>
+        </div>
+        <div class="page-meta-line">
+          <ul class="breadcrumb"><li><a href="index.html" data-en="Home" data-fr="Accueil">Home</a></li><li><a href="work.html" data-en="Work" data-fr="Réalisations">Work</a></li><li aria-current="page" id="cs-breadcrumb">Case study</li></ul>
+          <span id="cs-meta-right"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="detail-layout">
+          <aside class="detail-aside reveal">
+            <div class="detail-aside-block">
+              <span class="detail-aside-label" data-en="Project" data-fr="Projet">Project</span>
+              <p id="cs-aside-name"></p>
+            </div>
+            <div class="detail-aside-block">
+              <span class="detail-aside-label" data-en="Category" data-fr="Catégorie">Category</span>
+              <p id="cs-aside-category"></p>
+            </div>
+            <div class="detail-aside-block">
+              <span class="detail-aside-label" data-en="Services" data-fr="Services">Services</span>
+              <ul id="cs-aside-services"></ul>
+            </div>
+            <div class="detail-aside-block">
+              <span class="detail-aside-label" data-en="Status" data-fr="Statut">Status</span>
+              <p id="cs-aside-status"></p>
+            </div>
+            <div class="detail-aside-block" id="cs-aside-note-wrap">
+              <span class="detail-aside-label" data-en="Note" data-fr="Note">Note</span>
+              <p id="cs-aside-note" class="muted" style="font-size:14px; line-height:1.75;"></p>
+            </div>
+          </aside>
+
+          <div class="detail-content reveal reveal-delay-1">
+            <div class="project-media" style="aspect-ratio: 16/9; margin-bottom: 24px;">
+              <div class="project-placeholder" id="cs-visual" style="background: linear-gradient(160deg, #DEE6E1 0%, #C8D5CC 100%); min-height: 320px;">
+                <span class="ph-label" id="cs-visual-label"></span>
+                <span class="ph-title" id="cs-visual-title"></span>
+                <span class="ph-note" data-en="Project visual / screenshot to be added" data-fr="Visuel / capture du projet à ajouter">Project visual / screenshot to be added</span>
+              </div>
+            </div>
+
+            <div class="cs-metrics" id="cs-metrics"></div>
+
+            <div class="content-block">
+              <span class="block-label" data-en="Overview" data-fr="Aperçu">Overview</span>
+              <h2 data-en="Project overview" data-fr="Aperçu du projet">Project overview</h2>
+              <p id="cs-overview"></p>
+            </div>
+
+            <div class="content-block">
+              <span class="block-label" data-en="The challenge" data-fr="Le défi">The challenge</span>
+              <h2 data-en="The problem to solve" data-fr="Le problème à résoudre">The problem to solve</h2>
+              <p id="cs-challenge"></p>
+            </div>
+
+            <div class="content-block">
+              <span class="block-label" data-en="Our solution" data-fr="Notre solution">Our solution</span>
+              <h2 data-en="What we built" data-fr="Ce que nous avons construit">What we built</h2>
+              <p id="cs-solution"></p>
+              <ul id="cs-features"></ul>
+            </div>
+
+            <div class="content-block">
+              <span class="block-label" data-en="Deliverables" data-fr="Livrables">Deliverables</span>
+              <h2 data-en="NovaWeb&rsquo;s contribution" data-fr="La contribution de NovaWeb">NovaWeb&rsquo;s contribution</h2>
+              <p id="cs-contribution"></p>
+              <div class="cs-highlights" id="cs-highlights"></div>
+            </div>
+
+            <div class="content-block" id="cs-outcome-block">
+              <span class="block-label" data-en="Outcome" data-fr="Résultat">Outcome</span>
+              <h2 data-en="Result" data-fr="Résultat">Result</h2>
+              <p id="cs-outcome"></p>
+            </div>
+
+            <div class="placeholder-note">
+              <strong data-en="Transparency note:" data-fr="Note de transparence :">Transparency note:</strong>
+              <span data-en=" This case study only includes information that can be reasonably presented. Client names, metrics, testimonials, and confidential details are omitted unless confirmed." data-fr=" Cette étude de cas inclut uniquement les informations pouvant être présentées de manière raisonnable. Les noms de clients, métriques, témoignages et détails confidentiels sont omis sauf confirmation."> This case study only includes information that can be reasonably presented. Client names, metrics, testimonials, and confidential details are omitted unless confirmed.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-cta-row" style="margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--line);">
+          <a class="link-arrow btn-arrow-left" href="work.html" data-en="<span class='arrow' aria-hidden='true'>&larr;</span> Back to all work" data-fr="<span class='arrow' aria-hidden='true'>&larr;</span> Retour aux réalisations" data-ar="<span class='arrow' aria-hidden='true'>&rarr;</span> العودة إلى جميع الأعمال"><span class="arrow" aria-hidden="true">&larr;</span> Back to all work</a>
+          <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:center;">
+            <a class="btn btn-outline" id="cs-live-btn" href="#" target="_blank" rel="noopener noreferrer" style="display:none;" data-en="Visit live website &#8599;" data-fr="Visiter le site en ligne &#8599;" data-ar="زيارة الموقع المباشر &#8599;">Visit live website &#8599;</a>
+            <a class="btn btn-primary" href="start-project.html" data-en="Start a similar project <span class='arrow' aria-hidden='true'>&rarr;</span>" data-fr="Démarrer un projet similaire <span class='arrow' aria-hidden='true'>&rarr;</span>">Start a similar project <span class="arrow" aria-hidden="true">&rarr;</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand brand--footer" href="index.html" aria-label="NovaWeb home"><svg class="brand-emblem" viewBox="146 244 708 512" aria-hidden="true"><polygon class="nw-fold nw-fold--1" points="244,280 328,280 502,720 418,720"/><polygon class="nw-fold nw-fold--2" points="498,280 582,280 756,720 672,720"/><polygon class="nw-bar nw-bar--1" points="244,280 328,280 248,720 164,720"/><polygon class="nw-bar nw-bar--2" points="498,280 582,280 502,720 418,720"/><polygon class="nw-bar nw-bar--3" points="752,280 836,280 756,720 672,720"/></svg><span class="brand-word">Nova<span class="brand-accent">Web</span><span class="brand-dot-inline" aria-hidden="true"></span></span></a>
+          <p class="footer-tagline" data-en="A digital technology team building websites, applications, and software for businesses that want to move forward." data-fr="Une équipe de technologie digitale qui conçoit des sites, des applications et des logiciels pour les entreprises qui veulent avancer.">A digital technology team building websites, applications, and software for businesses that want to move forward.</p>
+          <div class="footer-contact"><a href="mailto:novawebdv@gmail.com">novawebdv@gmail.com</a><a href="tel:+213663699433">+213 663 699 433</a><a href="https://wa.me/213663699433" target="_blank" rel="noopener noreferrer">WhatsApp</a><span class="muted" style="color:#8FA6BA;" data-en="Oran, Algeria" data-fr="Oran, Algérie">Oran, Algeria</span></div>
+          <div class="social-links" aria-label="Social media" style="margin-top:18px;">
+              <a class="social-link" href="https://www.facebook.com/profile.php?id=61581819304633" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.49-3.92 3.78-3.92 1.1 0 2.24.2 2.24.2v2.47H15.2c-1.24 0-1.63.78-1.63 1.58v1.88h2.78l-.44 2.91h-2.34V20A10 10 0 0 0 22 12.06z"/></svg></a>
+              <a class="social-link" href="https://www.instagram.com/novawebdv?bqrl=MW9zd3czM2Z1MG1tbQ==" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2C4.24 2 2 4.24 2 7v10c0 2.76 2.24 5 5 5h10c2.76 0 5-2.24 5-5V7c0-2.76-2.24-5-5-5H7zm0 2h10c1.66 0 3 1.34 3 3v10c0 1.66-1.34 3-3 3H7c-1.66 0-3-1.34-3-3V7c0-1.66 1.34-3 3-3zm11 1.5a1 1 0 100 2 1 1 0 000-2zM12 7a5 5 0 100 10 5 5 0 000-10zm0 2a3 3 0 110 6 3 3 0 010-6z"/></svg></a>
+              <a class="social-link" href="https://www.tiktok.com/@novawebdv?is_from_webapp=1&sender_device=pc" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3c.3 1.7 1.2 3.2 2.6 4.2 1 .8 2.2 1.2 3.4 1.3V12c-1.8 0-3.6-.5-5.1-1.5v5.2c0 3.6-2.9 6.5-6.6 6.5S4.2 19.3 4.2 15.7s2.9-6.6 6.6-6.6c.4 0 .8 0 1.2.1v3.6c-.4-.2-.8-.2-1.2-.2-1.7 0-3 1.3-3 3s1.3 3 3 3 3.1-1.3 3.1-3V3h2.6z"/></svg></a>
+            </div>
+        </div>
+        <div class="footer-cols">
+          <div class="footer-col"><h4 data-en="Company" data-fr="Entreprise">Company</h4><ul><li><a href="services.html" data-en="Services" data-fr="Services">Services</a></li><li><a href="work.html" data-en="Work" data-fr="Réalisations">Work</a></li><li><a href="about.html" data-en="About" data-fr="À propos">About</a></li><li><a href="process.html" data-en="Process" data-fr="Processus">Process</a></li><li><a href="insights.html" data-en="Insights" data-fr="Articles">Insights</a></li></ul></div>
+          <div class="footer-col"><h4 data-en="Services" data-fr="Services">Services</h4><ul><li><a href="service.html?type=web-development" data-en="Website development" data-fr="Développement web">Website development</a></li><li><a href="service.html?type=web-applications" data-en="Web applications" data-fr="Applications web">Web applications</a></li><li><a href="service.html?type=business-systems" data-en="Business systems" data-fr="Systèmes métiers">Business systems</a></li><li><a href="service.html?type=ecommerce" data-en="E-commerce" data-fr="E-commerce">E-commerce</a></li></ul></div>
+          <div class="footer-col"><h4 data-en="Get in touch" data-fr="Contact">Get in touch</h4><ul><li><a href="start-project.html" data-en="Start a project" data-fr="Démarrer un projet">Start a project</a></li><li><a href="calculator.html" data-en="Cost calculator" data-fr="Calculateur de coût">Cost calculator</a></li><li><a href="contact.html" data-en="Contact us" data-fr="Nous contacter">Contact us</a></li><li><a href="faq.html" data-en="FAQ" data-fr="FAQ">FAQ</a></li><li><a href="tel:+213663699433">+213 663 699 433</a></li><li><a href="https://wa.me/213663699433" target="_blank" rel="noopener noreferrer">WhatsApp</a></li><li><a href="mailto:novawebdv@gmail.com">novawebdv@gmail.com</a></li></ul></div>
+        </div>
+      </div>
+      <div class="footer-bottom"><p>&copy; 2026 NovaWeb. <span data-en="All rights reserved." data-fr="Tous droits réservés.">All rights reserved.</span></p><div class="footer-bottom-links"><span data-en="Oran, Algeria" data-fr="Oran, Algérie">Oran, Algeria</span></div></div>
+    </div>
+  </footer>
+<script src="assets/js/lang-ar.js"></script>
+  <script src="assets/js/logo-intro.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script>
+    (function () {
+      var projects = {
+        'nilvia': {
+          name: 'Nilvia',
+          category: { en: 'Website / Digital presence', fr: 'Site web / Présence digitale', ar: 'موقع ويب / حضور رقمي' },
+          label: { en: 'Website', fr: 'Site web', ar: 'موقع ويب' },
+          lead: { en: 'A digital web presence built for Nilvia, presenting the brand and its services with a clear and accessible online experience.', fr: "Une présence web digitale réalisée pour Nilvia, présentant la marque et ses services avec une expérience en ligne claire et accessible.", ar: 'حضور ويب رقمي تم إنجازه لـ Nilvia، يعرض العلامة وخدماتها بتجربة واضحة وسهلة الوصول.' },
+          services: { en: ['Web design', 'Website development', 'Responsive experience'], fr: ['Web design', 'Développement web', 'Expérience responsive'], ar: ['تصميم ويب', 'تطوير موقع', 'تجربة متجاوبة'] },
+          status: { en: 'Live project', fr: 'Projet en ligne', ar: 'مشروع منشور' },
+          note: { en: 'Live website: https://nilvialilmokayathaelalami.dz', fr: 'Site en ligne : https://nilvialilmokayathaelalami.dz', ar: 'الموقع المباشر: https://nilvialilmokayathaelalami.dz' },
+          link: 'https://nilvialilmokayathaelalami.dz',
+          image: 'assets/img/nilvia.jpg',
+          color: 'linear-gradient(160deg, #EAF4FB 0%, #D7EAF8 100%)',
+          overview: { en: 'Nilvia is a live web project delivered by NovaWeb. The goal was to create a clear online presence that presents the brand professionally and makes information easy to access for visitors.', fr: "Nilvia est un projet web en ligne réalisé par NovaWeb. L'objectif était de créer une présence en ligne claire présentant la marque de manière professionnelle et facilitant l'accès à l'information.", ar: 'Nilvia هو مشروع ويب منشور أنجزته NovaWeb. الهدف كان إنشاء حضور عبر الإنترنت واضح يعرض العلامة بشكل احترافي ويسهل الوصول إلى المعلومات.' },
+          challenge: { en: 'The project needed a professional digital presence that communicates clearly, works smoothly across devices, and gives visitors a trustworthy first impression.', fr: "Le projet nécessitait une présence digitale professionnelle qui communique clairement, fonctionne sur tous les appareils et donne une première impression de confiance.", ar: 'احتاج المشروع إلى حضور رقمي احترافي يتواصل بوضوح، يعمل بسلاسة على مختلف الأجهزة، ويمنح الزوار انطباعًا أول موثوقًا.' },
+          solution: { en: 'NovaWeb delivered a structured website experience focused on clarity, accessibility, and a clean presentation adapted to the project’s needs.', fr: "NovaWeb a livré une expérience web structurée axée sur la clarté, l'accessibilité et une présentation soignée adaptée aux besoins du projet.", ar: 'قدمت NovaWeb تجربة موقع منظمة تركز على الوضوح وسهولة الوصول وعرض نظيف مناسب لاحتياجات المشروع.' },
+          features: { en: ['Clear website structure', 'Responsive design for mobile and desktop', 'Professional online presentation', 'Accessible contact and information flow'], fr: ['Structure de site claire', 'Design responsive mobile et desktop', 'Présentation en ligne professionnelle', 'Accès facile aux informations et au contact'], ar: ['هيكلة موقع واضحة', 'تصميم متجاوب للهاتف والحاسوب', 'عرض احترافي عبر الإنترنت', 'وصول سهل للمعلومات والتواصل'] },
+          contribution: { en: 'NovaWeb handled the website design and development, focusing on a clean user experience and a reliable digital presence.', fr: "NovaWeb a pris en charge la conception et le développement du site, avec un focus sur une expérience claire et une présence digitale fiable.", ar: 'تولت NovaWeb تصميم وتطوير الموقع، مع التركيز على تجربة مستخدم واضحة وحضور رقمي موثوق.' },
+          metrics: [
+            { label: { en: 'Scope', fr: 'Périmètre', ar: 'النطاق' }, value: { en: 'Corporate Web', fr: 'Site Vitrine', ar: 'موقع تعريفي' } },
+            { label: { en: 'Responsiveness', fr: 'Compatibilité', ar: 'التجاوب' }, value: { en: 'Mobile & Desktop', fr: 'Mobile & Desktop', ar: 'هاتف وحاسوب' } },
+            { label: { en: 'Focus', fr: 'Priorité', ar: 'التركيز' }, value: { en: 'Clarity & Trust', fr: 'Clarté & Confiance', ar: 'الوضوح والثقة' } },
+            { label: { en: 'Status', fr: 'Statut', ar: 'الحالة' }, value: { en: 'Live Online', fr: 'En ligne', ar: 'منشور ويعمل' } }
+          ],
+          highlights: [
+            { title: { en: 'Information Architecture', fr: 'Architecture de l’information', ar: 'هيكلة المعلومات' }, text: { en: 'Organized services and company background into clear sections so visitors find essential details in seconds.', fr: 'Services et présentation organisés en sections claires pour trouver l’essentiel en quelques secondes.', ar: 'تنظيم الخدمات والملف التعريفي في أقسام واضحة تسهل على الزائر الوصول للمعلومة خلال ثوانٍ.' } },
+            { title: { en: 'Conversion Flow', fr: 'Parcours de contact', ar: 'مسار التواصل' }, text: { en: 'Direct inquiry pathways connected to email and messaging channels without unnecessary friction.', fr: 'Accès direct au contact par e-mail et messagerie sans friction inutile.', ar: 'مسارات تواصل مباشرة عبر البريد والرسائل دون خطوات معقدة.' } }
+          ],
+          outcome: { en: 'The project is live and accessible online. Visit: https://nilvialilmokayathaelalami.dz', fr: "Le projet est en ligne et accessible. Visiter : https://nilvialilmokayathaelalami.dz", ar: 'المشروع منشور ومتاح عبر الإنترنت. زيارة: https://nilvialilmokayathaelalami.dz' }
+        },
+        'gluesta': {
+          name: 'Gluesta',
+          category: { en: 'Website / Digital presence', fr: 'Site web / Présence digitale', ar: 'موقع ويب / حضور رقمي' },
+          label: { en: 'Website', fr: 'Site web', ar: 'موقع ويب' },
+          lead: { en: 'A web presence created for Gluesta, designed to present the project clearly and provide a professional online point of contact.', fr: "Une présence web créée pour Gluesta, conçue pour présenter le projet clairement et offrir un point de contact professionnel en ligne.", ar: 'حضور ويب تم إنشاؤه لـ Gluesta، مصمم لعرض المشروع بوضوح وتوفير نقطة تواصل احترافية عبر الإنترنت.' },
+          services: { en: ['Web design', 'Website development', 'Responsive experience'], fr: ['Web design', 'Développement web', 'Expérience responsive'], ar: ['تصميم ويب', 'تطوير موقع', 'تجربة متجاوبة'] },
+          status: { en: 'Live project', fr: 'Projet en ligne', ar: 'مشروع منشور' },
+          note: { en: 'Live website: https://www.ambadhesifs.com', fr: 'Site en ligne : https://www.ambadhesifs.com', ar: 'الموقع المباشر: https://www.ambadhesifs.com' },
+          link: 'https://www.ambadhesifs.com',
+          image: 'assets/img/gluesta.jpg',
+          color: 'linear-gradient(160deg, #F5FAFE 0%, #DDEFFB 100%)',
+          overview: { en: 'Gluesta is a live website project delivered by NovaWeb. The objective was to build a clear and professional digital presence that supports the project’s visibility online.', fr: "Gluesta est un projet de site web en ligne réalisé par NovaWeb. L'objectif était de construire une présence digitale claire et professionnelle pour renforcer la visibilité du projet.", ar: 'Gluesta هو مشروع موقع ويب منشور أنجزته NovaWeb. الهدف كان بناء حضور رقمي واضح واحترافي يدعم ظهور المشروع على الإنترنت.' },
+          challenge: { en: 'The project required a clean and trustworthy web presence that makes information easy to understand and accessible on any device.', fr: "Le projet demandait une présence web claire et fiable, avec une information facile à comprendre et accessible sur tout appareil.", ar: 'احتاج المشروع إلى حضور ويب نظيف وموثوق يجعل المعلومات سهلة الفهم ومتاحة على أي جهاز.' },
+          solution: { en: 'NovaWeb built a structured website with a focus on readability, responsive behavior, and a straightforward user experience.', fr: "NovaWeb a construit un site structuré avec un focus sur la lisibilité, le responsive et une expérience utilisateur simple.", ar: 'قامت NovaWeb ببناء موقع منظم مع التركيز على وضوح القراءة والتجاوب وتجربة مستخدم مباشرة.' },
+          features: { en: ['Structured page layout', 'Responsive across devices', 'Clear content presentation', 'Professional web presence'], fr: ['Mise en page structurée', 'Responsive sur tous les appareils', 'Présentation claire du contenu', 'Présence web professionnelle'], ar: ['تخطيط صفحات منظم', 'متجاوب مع جميع الأجهزة', 'عرض محتوى واضح', 'حضور ويب احترافي'] },
+          contribution: { en: 'NovaWeb handled the design and development of the website, delivering a practical and professional online presence.', fr: "NovaWeb a pris en charge le design et le développement du site, pour une présence en ligne pratique et professionnelle.", ar: 'تولت NovaWeb تصميم وتطوير الموقع، لتقديم حضور رقمي عملي واحترافي.' },
+          metrics: [
+            { label: { en: 'Scope', fr: 'Périmètre', ar: 'النطاق' }, value: { en: 'Brand & Product Web', fr: 'Site Marque & Produits', ar: 'موقع علامة ومنتجات' } },
+            { label: { en: 'Responsiveness', fr: 'Compatibilité', ar: 'التجاوب' }, value: { en: 'All Screen Sizes', fr: 'Tous les écrans', ar: 'كل المقاسات' } },
+            { label: { en: 'Focus', fr: 'Priorité', ar: 'التركيز' }, value: { en: 'Speed & Readability', fr: 'Vitesse & Lisibilité', ar: 'السرعة والوضوح' } },
+            { label: { en: 'Status', fr: 'Statut', ar: 'الحالة' }, value: { en: 'Live Online', fr: 'En ligne', ar: 'منشور ويعمل' } }
+          ],
+          highlights: [
+            { title: { en: 'Product Clarity', fr: 'Clarté des produits', ar: 'وضوح المنتجات' }, text: { en: 'Structured technical and commercial product presentation tailored to industrial B2B visitors.', fr: 'Présentation technique et commerciale structurée pour les visiteurs B2B industriels.', ar: 'عرض منظم للمنتجات والمعلومات التجارية بما يناسب زوار قطاع الأعمال.' } },
+            { title: { en: 'Lightweight Performance', fr: 'Performance légère', ar: 'أداء سريع وخفيف' }, text: { en: 'Fast asset loading and clean markup ensuring dependable access across desktop and mobile connections.', fr: 'Chargement rapide des ressources et structure propre pour une consultation fluide partout.', ar: 'تحميل سريع وهيكلية نظيفة تضمن تصفحًا سلسًا على مختلف الشبكات.' } }
+          ],
+          outcome: { en: 'The project is live and accessible online. Visit: https://www.ambadhesifs.com', fr: "Le projet est en ligne et accessible. Visiter : https://www.ambadhesifs.com", ar: 'المشروع منشور ومتاح عبر الإنترنت. زيارة: https://www.ambadhesifs.com' }
+        },
+        'lakasba': {
+          name: 'Lakasba',
+          category: { en: 'Website / Digital presence', fr: 'Site web / Présence digitale', ar: 'موقع ويب / حضور رقمي' },
+          label: { en: 'Website', fr: 'Site web', ar: 'موقع ويب' },
+          lead: { en: 'A website created for Lakasba, giving the brand a clear digital presence and a professional way to be discovered online.', fr: "Un site web créé pour Lakasba, offrant à la marque une présence digitale claire et un moyen professionnel d'être découverte en ligne.", ar: 'موقع ويب تم إنشاؤه لـ Lakasba، يمنح العلامة حضورًا رقميًا واضحًا وطريقة احترافية للظهور عبر الإنترنت.' },
+          services: { en: ['Web design', 'Website development', 'Responsive experience'], fr: ['Web design', 'Développement web', 'Expérience responsive'], ar: ['تصميم ويب', 'تطوير موقع', 'تجربة متجاوبة'] },
+          status: { en: 'Live project', fr: 'Projet en ligne', ar: 'مشروع منشور' },
+          note: { en: 'Live website: https://lakasbarts.com', fr: 'Site en ligne : https://lakasbarts.com', ar: 'الموقع المباشر: https://lakasbarts.com' },
+          link: 'https://lakasbarts.com',
+          image: 'assets/img/lakasba.jpg',
+          color: 'linear-gradient(160deg, #EEF7FD 0%, #D6EAF8 100%)',
+          overview: { en: 'Lakasba is a live website project delivered by NovaWeb. The aim was to give the brand a clean, accessible, and professional online presence.', fr: "Lakasba est un projet de site web en ligne réalisé par NovaWeb. L'objectif était d'offrir à la marque une présence en ligne propre, accessible et professionnelle.", ar: 'Lakasba هو مشروع موقع ويب منشور أنجزته NovaWeb. الهدف كان منح العلامة حضورًا إلكترونيًا نظيفًا وسهل الوصول واحترافيًا.' },
+          challenge: { en: 'The brand needed an online presence that presents it clearly and makes it easy for visitors to discover and understand the project.', fr: "La marque avait besoin d'une présence en ligne qui la présente clairement et permet aux visiteurs de découvrir et comprendre le projet facilement.", ar: 'احتاجت العلامة إلى حضور عبر الإنترنت يعرضها بوضوح ويسهل على الزوار اكتشاف المشروع وفهمه.' },
+          solution: { en: 'NovaWeb delivered a responsive website with a clear structure and a clean visual presentation tailored to the brand.', fr: "NovaWeb a livré un site responsive avec une structure claire et une présentation visuelle soignée adaptée à la marque.", ar: 'قدمت NovaWeb موقعًا متجاوبًا بهيكل واضح وعرض بصري نظيف يناسب العلامة.' },
+          features: { en: ['Responsive website layout', 'Clear brand presentation', 'Accessible navigation', 'Professional digital presence'], fr: ['Mise en page responsive', 'Présentation claire de la marque', 'Navigation accessible', 'Présence digitale professionnelle'], ar: ['تخطيط موقع متجاوب', 'عرض واضح للعلامة', 'تصفح سهل', 'حضور رقمي احترافي'] },
+          contribution: { en: 'NovaWeb handled the website’s design and development to create a clear and professional online presence for the brand.', fr: "NovaWeb a pris en charge le design et le développement du site pour créer une présence en ligne claire et professionnelle.", ar: 'تولت NovaWeb تصميم وتطوير الموقع لإنشاء حضور واضح واحترافي للعلامة عبر الإنترنت.' },
+          metrics: [
+            { label: { en: 'Scope', fr: 'Périmètre', ar: 'النطاق' }, value: { en: 'Brand Showcase', fr: 'Vitrine de Marque', ar: 'واجهة علامة' } },
+            { label: { en: 'Responsiveness', fr: 'Compatibilité', ar: 'التجاوب' }, value: { en: 'Mobile First', fr: 'Mobile First', ar: 'متوافق مع الجوال' } },
+            { label: { en: 'Focus', fr: 'Priorité', ar: 'التركيز' }, value: { en: 'Visual Identity', fr: 'Identité Visuelle', ar: 'الهوية البصرية' } },
+            { label: { en: 'Status', fr: 'Statut', ar: 'الحالة' }, value: { en: 'Live Online', fr: 'En ligne', ar: 'منشور ويعمل' } }
+          ],
+          highlights: [
+            { title: { en: 'Editorial Presentation', fr: 'Présentation éditoriale', ar: 'عرض بصري متوازن' }, text: { en: 'Balanced typography and gallery spacing that highlight the cultural identity of the brand.', fr: 'Typographie équilibrée et mise en valeur visuelle fidèle à l’identité culturelle de la marque.', ar: 'تنسيق متوازن للخطوط والصور يبرز الهوية الثقافية والفنية للعلامة.' } },
+            { title: { en: 'Simple Navigation', fr: 'Navigation intuitive', ar: 'تصفح بسيط وواضح' }, text: { en: 'Streamlined page structure allowing visitors to browse works and reach out effortlessly.', fr: 'Navigation fluide permettant aux visiteurs de découvrir le projet et prendre contact facilement.', ar: 'بنية صفحات مبسطة تتيح للزائر استكشاف الأعمال والتواصل بسهولة.' } }
+          ],
+          outcome: { en: 'The project is live and accessible online. Visit: https://lakasbarts.com', fr: "Le projet est en ligne et accessible. Visiter : https://lakasbarts.com", ar: 'المشروع منشور ومتاح عبر الإنترنت. زيارة: https://lakasbarts.com' }
+        },
+        'clinic-system': {
+          name: 'ClinicFlow',
+          category: { en: 'Business system / Web application', fr: 'Système métier / Application web', ar: 'نظام أعمال / تطبيق ويب' },
+          label: { en: 'Business system', fr: 'Système métier', ar: 'نظام إدارة أعمال' },
+          lead: { en: 'A custom clinic management web application designed to replace manual paper schedules with centralized appointment tracking, room status, and billing.', fr: "Une application web sur mesure de gestion de clinique conçue pour remplacer les plannings papier par un suivi centralisé des rendez-vous, salles et facturations.", ar: 'تطبيق ويب مخصص لإدارة العيادات صُمم لاستبدال الجداول الورقية بنظام مركزي للمواعيد وحالة القاعات والفوترة اليومية.' },
+          services: { en: ['UX / Dashboard architecture', 'Custom web application', 'Role permissions & reporting'], fr: ['Architecture dashboard UX', 'Application web sur mesure', 'Gestion des rôles & rapports'], ar: ['تصميم لوحة التحكم وتجربة الاستخدام', 'تطبيق ويب مخصص', 'صلاحيات المستخدمين والتقارير'] },
+          status: { en: 'Showcase solution', fr: 'Solution vitrine', ar: 'نموذج حل متكامل' },
+          note: { en: 'Custom system adaptable to clinics, medical cabinets, and training centers.', fr: 'Système adaptable aux cliniques, cabinets médicaux et centres de formation.', ar: 'نظام قابل للتخصيص للعيادات والمراكز الطبية ومراكز التدريب.' },
+          link: '',
+          image: 'assets/img/clinic-system.jpg',
+          color: 'linear-gradient(160deg, #EAF4FB 0%, #D7EAF8 100%)',
+          overview: { en: 'ClinicFlow demonstrates how NovaWeb designs practical internal business systems for service organizations in Algeria and internationally. Instead of juggling spreadsheets and paper registers, receptionists, doctors, and administrators work from one synchronized workspace.', fr: "ClinicFlow illustre la manière dont NovaWeb conçoit des systèmes de gestion internes pratiques. Au lieu de jongler entre tableurs et registres papier, réceptionnistes, médecins et administrateurs travaillent depuis un espace unifié.", ar: 'يعرض نظام ClinicFlow كيف تصمم NovaWeb أنظمة إدارة داخلية عملية للمؤسسات الخدمية. بدل التشتت بين الملفات والسجلات الورقية، يعمل فريق الاستقبال والأطباء والإدارة من مساحة عمل واحدة متزامنة.' },
+          challenge: { en: 'Growing clinics struggle with double-booked time slots, lost patient history notes, unclear room availability, and slow end-of-day billing reconciliation.', fr: "Les cliniques en croissance font face aux doubles réservations, à la dispersion des dossiers patients, au manque de visibilité sur les salles et au suivi lent de la facturation.", ar: 'تعاني العيادات المتنامية من تداخل المواعيد، وتشتت ملفات المرضى، وعدم وضوح توفر القاعات، وبطء مراجعة الفواتير نهاية اليوم.' },
+          solution: { en: 'We architected a clean dashboard with live daily appointment timelines, doctor room availability badges, searchable patient files, and invoice tracking built for daily operational speed.', fr: "Nous avons conçu un tableau de bord épuré avec planning quotidien en temps réel, statut des salles par médecin, fiches patients recherchables et suivi des paiements.", ar: 'قمنا ببناء لوحة تحكم واضحة تضم جدول المواعيد اليومي المباشر، وحالة قاعات الأطباء، وملفات مرضى سريعة البحث، وتتبع الفواتير بسرعة تشغيل يومية عالية.' },
+          features: { en: ['Live daily patient timeline & slot booking', 'Doctor room status indicators (In Session, Cleaning, Available)', 'Centralized patient files & visit history', 'Pending invoice tracking & analytics overview'], fr: ['Planning patient quotidien & réservation de créneaux', 'Statut des salles en direct (En séance, Libre, Entretien)', 'Dossiers patients centralisés & historique des visites', 'Suivi des factures & statistiques mensuelles'], ar: ['جدول مواعيد يومي مباشر وحجز الفترات الزمنية', 'مؤشرات حالة القاعات والأطباء بشكل فوري', 'ملفات مرضى مركزية وسجل الزيارات', 'تتبع الفواتير المعلقة وإحصائيات الزيارات'] },
+          contribution: { en: 'NovaWeb designed the interface system, workflow data model, role-based access structure, and analytics reporting views.', fr: "NovaWeb a conçu l'interface utilisateur, le modèle de données métier, la structure des permissions et les vues analytiques.", ar: 'تولت NovaWeb تصميم واجهة النظام وهيكلة البيانات وصلاحيات الأدوار وتقارير الأداء.' },
+          metrics: [
+            { label: { en: 'Scope', fr: 'Périmètre', ar: 'النطاق' }, value: { en: 'Full SaaS / ERP', fr: 'Application Métier', ar: 'نظام إدارة متكامل' } },
+            { label: { en: 'Modules', fr: 'Modules', ar: 'الوحدات' }, value: { en: 'Schedule, Rooms, Billing', fr: 'Agenda, Salles, Factures', ar: 'المواعيد والقاعات والفواتير' } },
+            { label: { en: 'Access', fr: 'Accès', ar: 'الصلاحيات' }, value: { en: 'Role-Based Auth', fr: 'Multi-rôles sécurisé', ar: 'حسابات متعددة الأدوار' } },
+            { label: { en: 'Customization', fr: 'Personnalisation', ar: 'التخصيص' }, value: { en: 'Built to Order', fr: 'Sur mesure', ar: 'يُبنى حسب الطلب' } }
+          ],
+          highlights: [
+            { title: { en: 'Zero Paper Friction', fr: 'Zéro friction papier', ar: 'إنهاء العمل الورقي المتكرر' }, text: { en: 'Reception staff update appointments, check-ins, and room readiness in a couple of clicks.', fr: 'L’accueil met à jour les rendez-vous, arrivées et salles disponibles en deux clics.', ar: 'يحدّث فريق الاستقبال حالة الوصول والمواعيد وتوفر القاعات بنقرتين فقط.' } },
+            { title: { en: 'Actionable Daily Metrics', fr: 'Indicateurs quotidiens clairs', ar: 'مؤشرات يومية واضحة' }, text: { en: 'Instant visibility into total visits, pending invoices, and monthly appointment trends.', fr: 'Visibilité immédiate sur les consultations, factures en attente et tendances mensuelles.', ar: 'رؤية فورية لعدد الزيارات والفواتير المعلقة واتجاهات المواعيد الشهرية.' } }
+          ],
+          outcome: { en: 'Available as a custom-built internal system tailored to your clinic or service center workflow. Contact us for a live walkthrough.', fr: "Disponible en tant que système interne sur mesure adapté à votre clinique ou centre. Contactez-nous pour une démonstration.", ar: 'متاح كبناء نظام داخلي مخصص يناسب آلية عمل عيادتك أو مركزك. تواصل معنا لعرض توضيحي مباشر.' }
+        }
+      };
+
+      function getLang() { try { return localStorage.getItem('novaweb_lang') || 'en'; } catch(e){ return 'en'; } }
+      function pick(obj) { var l = getLang(); return (obj && (obj[l] || obj.en)) || ''; }
+      function pickArr(obj) { var l = getLang(); return (obj && (obj[l] || obj.en)) || []; }
+      function esc(str) { return (window.NovaWeb && NovaWeb.escapeHtml) ? NovaWeb.escapeHtml(str) : String(str || ''); }
+
+      function safeUrl(str) { return (window.NovaWeb && NovaWeb.safeUrl) ? NovaWeb.safeUrl(str) : '#'; }
+
+      var params = new URLSearchParams(window.location.search);
+      var rawKey = params.get('project') || 'nilvia';
+      var key = Object.prototype.hasOwnProperty.call(projects, rawKey) ? rawKey : 'nilvia';
+      var p = projects[key];
+
+      function render() {
+        p = projects[key];
+        document.title = p.name + ' — NovaWeb';
+        document.getElementById('cs-title').textContent = p.name;
+        document.getElementById('cs-lead').textContent = pick(p.lead);
+        document.getElementById('cs-breadcrumb').textContent = p.name;
+        document.getElementById('cs-meta-right').textContent = pick(p.category);
+        document.getElementById('cs-aside-name').textContent = p.name;
+        document.getElementById('cs-aside-category').textContent = pick(p.category);
+        document.getElementById('cs-aside-status').textContent = pick(p.status);
+        var noteEl = document.getElementById('cs-aside-note');
+        var liveBtn = document.getElementById('cs-live-btn');
+        if (p.link) {
+          var safeHref = safeUrl(p.link);
+          noteEl.textContent = '';
+          var a = document.createElement('a');
+          a.href = safeHref;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.style.textDecoration = 'underline';
+          a.style.textUnderlineOffset = '3px';
+          a.textContent = p.link;
+          noteEl.appendChild(a);
+          if (liveBtn) { liveBtn.href = safeHref; liveBtn.rel = 'noopener noreferrer'; liveBtn.style.display = 'inline-flex'; }
+        } else {
+          noteEl.textContent = pick(p.note);
+          if (liveBtn) { liveBtn.style.display = 'none'; }
+        }
+        document.getElementById('cs-overview').textContent = pick(p.overview);
+        document.getElementById('cs-challenge').textContent = pick(p.challenge);
+        document.getElementById('cs-solution').textContent = pick(p.solution);
+        document.getElementById('cs-contribution').textContent = pick(p.contribution);
+        document.getElementById('cs-outcome').textContent = pick(p.outcome);
+
+        var metricsEl = document.getElementById('cs-metrics');
+        if (metricsEl) {
+          metricsEl.innerHTML = (p.metrics || []).map(function (m) {
+            return '<div class="cs-metric"><span class="cs-metric-label">' + esc(pick(m.label)) + '</span><span class="cs-metric-val">' + esc(pick(m.value)) + '</span></div>';
+          }).join('');
+        }
+
+        var highlightsEl = document.getElementById('cs-highlights');
+        if (highlightsEl) {
+          highlightsEl.innerHTML = (p.highlights || []).map(function (h) {
+            return '<div class="cs-highlight-card"><h3>' + esc(pick(h.title)) + '</h3><p>' + esc(pick(h.text)) + '</p></div>';
+          }).join('');
+        }
+
+        var visual = document.getElementById('cs-visual');
+        var vImg = document.getElementById('cs-visual-img');
+        if (p.image) {
+          if (!vImg) {
+            vImg = document.createElement('img');
+            vImg.id = 'cs-visual-img';
+            vImg.style.cssText = 'width:100%;height:100%;object-fit:cover;object-position:top;display:block;';
+            visual.parentNode.insertBefore(vImg, visual);
+          }
+          vImg.src = p.image;
+          vImg.alt = p.name + ' screenshot';
+          vImg.style.display = 'block';
+          visual.style.display = 'none';
+        } else {
+          if (vImg) vImg.style.display = 'none';
+          visual.style.display = 'flex';
+          visual.style.background = p.color;
+          document.getElementById('cs-visual-label').textContent = pick(p.label);
+          document.getElementById('cs-visual-title').textContent = p.name;
+        }
+        var sList = document.getElementById('cs-aside-services'); sList.innerHTML = '';
+        pickArr(p.services).forEach(function (s) { var li = document.createElement('li'); li.textContent = s; sList.appendChild(li); });
+        var fList = document.getElementById('cs-features'); fList.innerHTML = '';
+        pickArr(p.features).forEach(function (f) { var li = document.createElement('li'); li.textContent = f; fList.appendChild(li); });
+      }
+      render();
+      window.addEventListener('novaweb:langchange', render);
+    })();
+  </script>
+</body>
+</html>
