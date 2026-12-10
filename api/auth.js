@@ -159,7 +159,7 @@ export default async function handler(req, res) {
       });
     } catch (err) {
       console.error('Bootstrap failed:', err && err.message ? err.message : err);
-      return res.status(500).json({ ok: false, error: 'Internal server error during bootstrap.' });
+      return res.status(500).json({ ok: false, error: err?.message || 'Internal server error during bootstrap.' });
     }
   }
 
@@ -244,7 +244,7 @@ export default async function handler(req, res) {
       });
     } catch (err) {
       console.error('Login error:', err && err.message ? err.message : err);
-      return res.status(500).json({ ok: false, error: 'Internal server error during login.' });
+      return res.status(500).json({ ok: false, error: err?.message || 'Internal server error during login.' });
     }
   }
 
