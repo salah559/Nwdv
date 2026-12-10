@@ -21,6 +21,8 @@ const ROOT_FILES = [
   'faq.html',
   'contact.html',
   'start-project.html',
+  'admin.html',
+  'admin-login.html',
   'robots.txt',
   'sitemap.xml'
 ];
