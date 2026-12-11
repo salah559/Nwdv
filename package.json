@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "vite build && node scripts/build.mjs",
-    "lint": "tsc --noEmit && node --check server.js && node --check api/inquiries.js && node --check api/health.js && node --check scripts/build.mjs && node --check lib/security.js && node --check lib/supabase-backend.js && node --check assets/js/main.js && node --check assets/js/logo-intro.js && node --check assets/js/hero-scope.js && node --check assets/js/hero-3d.js && node --check assets/js/articles.js && node --check assets/js/calculator.js && node --check assets/js/lang-ar.js",
+    "build": "vite build && vite build --config vite.admin.config.ts && node scripts/build.mjs",
+    "lint": "tsc --noEmit && node --check server.js && node --check api/auth.js && node --check api/admin-content.js && node --check api/inquiries.js && node --check api/health.js && node --check scripts/build.mjs && node --check lib/security.js && node --check lib/supabase-backend.js && node --check assets/js/main.js && node --check assets/js/logo-intro.js && node --check assets/js/hero-scope.js && node --check assets/js/hero-3d.js && node --check assets/js/articles.js && node --check assets/js/calculator.js && node --check assets/js/lang-ar.js",
     "db:generate": "drizzle-kit generate --config=src/db/drizzle.config.ts",
     "db:migrate": "tsx src/db/migrate.ts up",
     "db:rollback": "tsx src/db/migrate.ts down",

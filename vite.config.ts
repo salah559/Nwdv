@@ -5,6 +5,7 @@ import path from 'path';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  publicDir: false,
   define: {
     'process.env.NODE_ENV': JSON.stringify('production')
   },
@@ -12,15 +13,21 @@ export default defineConfig({
     outDir: 'assets/vendor',
     emptyOutDir: false,
     cssCodeSplit: false,
+    lib: {
+      entry: path.resolve(__dirname, 'src/pricing/main.tsx'),
+      name: 'NovaWebPricingEngine',
+      formats: ['iife'],
+      fileName: () => 'pricing-engine.js',
+      cssFileName: 'pricing-engine'
+    },
     rollupOptions: {
-      input: {
-        'pricing-engine': path.resolve(__dirname, 'src/pricing/main.tsx'),
-        'admin': path.resolve(__dirname, 'src/admin/main.tsx')
-      },
       output: {
-        entryFileNames: '[name].js',
-        chunkFileNames: '[name].js',
-        assetFileNames: '[name].[ext]'
+        assetFileNames: (assetInfo) => {
+          if (assetInfo.name && assetInfo.name.endsWith('.css')) {
+            return 'pricing-engine.css';
+          }
+          return '[name][extname]';
+        }
       }
     }
   }

@@ -54,12 +54,14 @@ export default function AdminApp() {
   const [pricing, setPricing] = useState<{ tiers: any[]; addons: any[] }>({ tiers: [], addons: [] });
   const [media, setMedia] = useState<any[]>([]);
   const [settings, setSettings] = useState<any[]>([]);
+  const [settingsDraft, setSettingsDraft] = useState<Record<string, string>>({});
   const [adminUsers, setAdminUsers] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
 
   // Modals & Editing states
   const [editingItem, setEditingItem] = useState<any | null>(null);
   const [modalType, setModalType] = useState<string | null>(null); // 'project', 'article', 'service', etc.
+  const [modalError, setModalError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
@@ -89,7 +91,10 @@ export default function AdminApp() {
 
   async function handleLogout() {
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': getCsrfToken() }
+      });
     } finally {
       window.location.href = '/admin-login.html';
     }
@@ -143,7 +148,15 @@ export default function AdminApp() {
       if (tab === 'settings') {
         const res = await fetch('/api/admin/settings');
         const d = await res.json();
-        if (d.ok) setSettings(d.data || []);
+        if (d.ok) {
+          const rows = d.data || [];
+          setSettings(rows);
+          const draft: Record<string, string> = {};
+          for (const row of rows) {
+            draft[row.key] = typeof row.value === 'string' ? row.value : JSON.stringify(row.value);
+          }
+          setSettingsDraft(draft);
+        }
       }
       if (tab === 'permissions') {
         const uRes = await fetch('/api/admin/admin-users');
@@ -283,7 +296,7 @@ export default function AdminApp() {
       </aside>
 
       {/* Main Content Area */}
-      <div style={{ flex: 1, marginLeft: isRtl ? 0 : '260px', marginRight: isRtl ? '260px' : 0, display: 'flex', flexDirection: 'column' }} className="ml-0 md:ml-[260px]">
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }} className={`ml-0 ${isRtl ? 'md:mr-[260px]' : 'md:ml-[260px]'}`}>
         {/* Top Header */}
         <header style={{ height: '70px', background: '#fff', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px', position: 'sticky', top: 0, zIndex: 40 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -412,7 +425,8 @@ export default function AdminApp() {
                 </div>
                 <button
                   onClick={() => {
-                    setEditingItem({ slug: '', clientName: '', status: 'draft', coverImageUrl: '', featured: false, displayOrder: 0 });
+                    setModalError(null);
+                    setEditingItem({ slug: '', clientName: '', title: '', summary: '', status: 'draft', coverImageUrl: '', featured: false, displayOrder: 0 });
                     setModalType('project');
                   }}
                   style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 600, fontSize: '14px', cursor: 'pointer' }}
@@ -446,7 +460,16 @@ export default function AdminApp() {
                         <td style={{ padding: '14px 16px' }}>{p.featured ? 'Yes' : 'No'}</td>
                         <td style={{ padding: '14px 16px', textAlign: 'right', display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
                           <button
-                            onClick={() => { setEditingItem(p); setModalType('project'); }}
+                            onClick={() => {
+                              setModalError(null);
+                              setEditingItem({
+                                ...p,
+                                clientName: p.client_name || '',
+                                coverImageUrl: p.cover_image_url || '',
+                                displayOrder: p.display_order ?? 0
+                              });
+                              setModalType('project');
+                            }}
                             style={{ padding: '6px', background: '#f1f5f9', border: 'none', borderRadius: '6px', cursor: 'pointer', color: '#0f172a' }}
                           >
                             <Edit size={16} />
@@ -478,6 +501,7 @@ export default function AdminApp() {
                 </div>
                 <button
                   onClick={() => {
+                    setModalError(null);
                     setEditingItem({ slug: '', title: '', excerpt: '', content: '', status: 'draft', authorName: 'NovaWeb' });
                     setModalType('article');
                   }}
@@ -512,7 +536,14 @@ export default function AdminApp() {
                         <td style={{ padding: '14px 16px', color: '#64748b' }}>{art.published_at ? new Date(art.published_at).toLocaleDateString() : '-'}</td>
                         <td style={{ padding: '14px 16px', textAlign: 'right', display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
                           <button
-                            onClick={() => { setEditingItem(art); setModalType('article'); }}
+                            onClick={() => {
+                              setModalError(null);
+                              setEditingItem({
+                                ...art,
+                                authorName: art.author_name || 'NovaWeb'
+                              });
+                              setModalType('article');
+                            }}
                             style={{ padding: '6px', background: '#f1f5f9', border: 'none', borderRadius: '6px', cursor: 'pointer', color: '#0f172a' }}
                           >
                             <Edit size={16} />
@@ -544,6 +575,7 @@ export default function AdminApp() {
                 </div>
                 <button
                   onClick={() => {
+                    setModalError(null);
                     setEditingItem({ slug: '', title: '', shortDescription: '', fullDescription: '', startingPrice: 45000, isPublished: true, displayOrder: 0 });
                     setModalType('service');
                   }}
@@ -574,7 +606,17 @@ export default function AdminApp() {
                         <td style={{ padding: '14px 16px' }}>{srv.is_published ? 'Yes' : 'No'}</td>
                         <td style={{ padding: '14px 16px', textAlign: 'right', display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
                           <button
-                            onClick={() => { setEditingItem(srv); setModalType('service'); }}
+                            onClick={() => {
+                              setModalError(null);
+                              setEditingItem({
+                                ...srv,
+                                shortDescription: srv.short_description || '',
+                                startingPrice: Number(srv.starting_price || 0),
+                                isPublished: Boolean(srv.is_published),
+                                displayOrder: srv.display_order ?? 0
+                              });
+                              setModalType('service');
+                            }}
                             style={{ padding: '6px', background: '#f1f5f9', border: 'none', borderRadius: '6px', cursor: 'pointer', color: '#0f172a' }}
                           >
                             <Edit size={16} />
@@ -676,7 +718,9 @@ export default function AdminApp() {
                             <option value="new">New</option>
                             <option value="contacted">Contacted</option>
                             <option value="qualified">Qualified</option>
-                            <option value="converted">Converted</option>
+                            <option value="proposal_sent">Proposal Sent</option>
+                            <option value="won">Won</option>
+                            <option value="lost">Lost</option>
                             <option value="archived">Archived</option>
                           </select>
                         </td>
@@ -750,19 +794,34 @@ export default function AdminApp() {
               <h1 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '4px' }}>SEO & Website Settings</h1>
               <p style={{ color: '#64748b', fontSize: '14px', marginBottom: '24px' }}>Configure global website metadata, contact details, and open graph tags.</p>
 
-              <div style={{ background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '24px', maxWidth: '600px' }}>
+              <div style={{ background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '24px', maxWidth: '720px' }}>
                 {settings.map((s) => (
                   <div key={s.key} style={{ marginBottom: '16px' }}>
                     <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}>{s.key}</label>
-                    <input
-                      type="text"
-                      defaultValue={s.value}
-                      style={{ width: '100%', padding: '10px 14px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px' }}
+                    <textarea
+                      value={settingsDraft[s.key] ?? ''}
+                      onChange={(e) => setSettingsDraft({ ...settingsDraft, [s.key]: e.target.value })}
+                      rows={3}
+                      style={{ width: '100%', padding: '10px 14px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px', fontFamily: 'monospace' }}
                     />
                   </div>
                 ))}
                 <button
-                  onClick={() => alert('Settings updated successfully.')}
+                  onClick={async () => {
+                    try {
+                      const res = await fetch('/api/admin/settings', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrfToken() },
+                        body: JSON.stringify(settingsDraft)
+                      });
+                      const d = await res.json();
+                      if (!res.ok || !d.ok) throw new Error(d.error || 'Failed to save settings');
+                      setStatusMessage({ type: 'success', text: 'Settings saved successfully.' });
+                      loadModuleData('settings');
+                    } catch (err: any) {
+                      setStatusMessage({ type: 'error', text: err.message });
+                    }
+                  }}
                   style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 600, fontSize: '14px', cursor: 'pointer' }}
                 >
                   <Save size={18} />
@@ -854,15 +913,21 @@ export default function AdminApp() {
                 const d = await res.json();
                 if (d.ok) {
                   setStatusMessage({ type: 'success', text: 'Saved successfully.' });
+                  setModalError(null);
                   setModalType(null);
                   loadModuleData(activeTab);
                 } else {
                   throw new Error(d.error || 'Failed to save');
                 }
               } catch (err: any) {
-                alert(err.message);
+                setModalError(err.message);
               }
             }}>
+              {modalError && (
+                <div style={{ marginBottom: '14px', padding: '10px 12px', background: '#fee2e2', color: '#991b1b', borderRadius: '6px', fontSize: '13px' }}>
+                  {modalError}
+                </div>
+              )}
               {modalType === 'project' && (
                 <>
                   <div style={{ marginBottom: '14px' }}>

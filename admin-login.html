@@ -91,8 +91,9 @@
         if (!res.ok || !data.ok) {
           throw new Error(data.error || 'Authentication failed');
         }
-        if (data.csrfToken) {
-          document.cookie = `novaweb_csrf=${encodeURIComponent(data.csrfToken)}; Path=/; SameSite=Lax`;
+        if (data.csrfToken && !document.cookie.includes('novaweb_csrf=')) {
+          const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+          document.cookie = `novaweb_csrf=${encodeURIComponent(data.csrfToken)}; Path=/; SameSite=Lax${secureFlag}`;
         }
         window.location.href = '/admin.html';
       } catch (err) {
