@@ -44,6 +44,72 @@ export default function AdminApp() {
   const [lang, setLang] = useState<'en' | 'fr' | 'ar'>('en');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
+  const labels = {
+    en: {
+      dashboard: 'Dashboard',
+      projects: 'Projects',
+      blog: 'Blog Articles',
+      services: 'Services',
+      testimonials: 'Testimonials & Team',
+      leads: 'CRM / Inquiries',
+      pricing: 'Pricing Calculator',
+      media: 'Media Library',
+      settings: 'SEO & Settings',
+      permissions: 'Admins & Audit Logs',
+      signOut: 'Sign Out',
+      viewSite: 'View Site',
+      overviewTitle: 'Dashboard Overview',
+      totalInquiries: 'Total Inquiries',
+      activeProjects: 'Active Projects',
+      blogArticles: 'Blog Articles',
+      servicesManaged: 'Services Managed',
+      recentInquiries: 'Recent Client Inquiries',
+      viewAllLeads: 'View All Leads →'
+    },
+    fr: {
+      dashboard: 'Tableau de bord',
+      projects: 'Projets',
+      blog: 'Articles du blog',
+      services: 'Services',
+      testimonials: 'Témoignages & Équipe',
+      leads: 'CRM / Demandes',
+      pricing: 'Calculateur de prix',
+      media: 'Médiathèque',
+      settings: 'SEO & Paramètres',
+      permissions: 'Admins & Journaux',
+      signOut: 'Déconnexion',
+      viewSite: 'Voir le site',
+      overviewTitle: 'Aperçu du tableau de bord',
+      totalInquiries: 'Total des demandes',
+      activeProjects: 'Projets actifs',
+      blogArticles: 'Articles',
+      servicesManaged: 'Services gérés',
+      recentInquiries: 'Demandes récentes',
+      viewAllLeads: 'Voir toutes les demandes →'
+    },
+    ar: {
+      dashboard: 'لوحة التحكم',
+      projects: 'المشاريع',
+      blog: 'مقالات المدونة',
+      services: 'الخدمات',
+      testimonials: 'آراء العملاء والفريق',
+      leads: 'الطلبات والعملاء (CRM)',
+      pricing: 'حاسبة الأسعار',
+      media: 'مكتبة الوسائط',
+      settings: 'الإعدادات وSEO',
+      permissions: 'المشرفون وسجل النشاط',
+      signOut: 'تسجيل الخروج',
+      viewSite: 'عرض الموقع',
+      overviewTitle: 'نظرة عامة على لوحة التحكم',
+      totalInquiries: 'إجمالي الطلبات',
+      activeProjects: 'المشاريع النشطة',
+      blogArticles: 'المقالات',
+      servicesManaged: 'الخدمات المتاحة',
+      recentInquiries: 'أحدث طلبات العملاء',
+      viewAllLeads: 'عرض كل الطلبات ←'
+    }
+  }[lang];
+
   // Module States
   const [projects, setProjects] = useState<any[]>([]);
   const [articles, setArticles] = useState<any[]>([]);
@@ -203,25 +269,40 @@ export default function AdminApp() {
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', direction: isRtl ? 'rtl' : 'ltr', background: '#f8fafc' }}>
+      {sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 bg-black/40 z-40 md:hidden"
+        />
+      )}
+
       {/* Sidebar */}
-      <aside style={{
-        width: '260px',
-        background: '#0f172a',
-        color: '#f8fafc',
-        display: 'flex',
-        flexDirection: 'column',
-        position: 'fixed',
-        top: 0,
-        bottom: 0,
-        left: isRtl ? 'unset' : 0,
-        right: isRtl ? 0 : 'unset',
-        zIndex: 50,
-        transition: 'transform 0.3s ease',
-        transform: sidebarOpen ? 'translateX(0)' : (isRtl ? 'translateX(100%)' : 'translateX(-100%)')
-      }} className="md:translate-x-0">
+      <aside
+        style={{
+          width: '260px',
+          background: '#0f172a',
+          color: '#f8fafc',
+          display: 'flex',
+          flexDirection: 'column',
+          position: 'fixed',
+          top: 0,
+          bottom: 0,
+          left: isRtl ? 'auto' : 0,
+          right: isRtl ? 0 : 'auto',
+          zIndex: 50,
+          transition: 'transform 0.3s ease'
+        }}
+        className={`nw-admin-sidebar ${sidebarOpen ? 'translate-x-0' : (isRtl ? 'translate-x-full md:translate-x-0' : '-translate-x-full md:translate-x-0')}`}
+      >
         <div style={{ padding: '24px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 700, fontSize: '18px' }}>
-            <svg style={{ width: '28px', height: '28px' }} viewBox="146 244 708 512"><polygon className="nw-fold nw-fold--1" points="244,280 328,280 502,720 418,720"/><polygon className="nw-fold nw-fold--2" points="498,280 582,280 756,720 672,720"/><polygon className="nw-bar nw-bar--1" points="244,280 328,280 248,720 164,720"/><polygon className="nw-bar nw-bar--2" points="498,280 582,280 502,720 418,720"/><polygon className="nw-bar nw-bar--3" points="752,280 836,280 756,720 672,720"/></svg>
+            <svg style={{ width: '28px', height: '28px' }} viewBox="146 244 708 512">
+              <polygon fill="#82CAFA" points="244,280 328,280 502,720 418,720"/>
+              <polygon fill="#4BAEEF" points="498,280 582,280 756,720 672,720"/>
+              <polygon fill="#FFFFFF" points="244,280 328,280 248,720 164,720"/>
+              <polygon fill="#FFFFFF" points="498,280 582,280 502,720 418,720"/>
+              <polygon fill="#FFFFFF" points="752,280 836,280 756,720 672,720"/>
+            </svg>
             <span>NovaWeb <span style={{ fontSize: '11px', color: '#38bdf8', background: 'rgba(56,189,248,0.1)', padding: '2px 6px', borderRadius: '4px' }}>Admin</span></span>
           </div>
           <button onClick={() => setSidebarOpen(false)} className="md:hidden" style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
@@ -231,16 +312,16 @@ export default function AdminApp() {
 
         <nav style={{ flex: 1, padding: '16px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
           {[
-            { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-            { id: 'projects', label: 'Projects', icon: FolderKanban },
-            { id: 'blog', label: 'Blog Articles', icon: FileText },
-            { id: 'services', label: 'Services', icon: Wrench },
-            { id: 'testimonials', label: 'Testimonials & Team', icon: MessageSquareQuote },
-            { id: 'leads', label: 'CRM / Inquiries', icon: Headphones, badge: inquiries.length },
-            { id: 'pricing', label: 'Pricing Calculator', icon: Calculator },
-            { id: 'media', label: 'Media Library', icon: ImageIcon },
-            { id: 'settings', label: 'SEO & Settings', icon: Globe },
-            { id: 'permissions', label: 'Admins & Audit Logs', icon: ShieldCheck }
+            { id: 'dashboard', label: labels.dashboard, icon: LayoutDashboard },
+            { id: 'projects', label: labels.projects, icon: FolderKanban },
+            { id: 'blog', label: labels.blog, icon: FileText },
+            { id: 'services', label: labels.services, icon: Wrench },
+            { id: 'testimonials', label: labels.testimonials, icon: MessageSquareQuote },
+            { id: 'leads', label: labels.leads, icon: Headphones, badge: inquiries.length },
+            { id: 'pricing', label: labels.pricing, icon: Calculator },
+            { id: 'media', label: labels.media, icon: ImageIcon },
+            { id: 'settings', label: labels.settings, icon: Globe },
+            { id: 'permissions', label: labels.permissions, icon: ShieldCheck }
           ].map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -261,7 +342,7 @@ export default function AdminApp() {
                   fontWeight: active ? 600 : 500,
                   fontSize: '14px',
                   cursor: 'pointer',
-                  textAlign: 'left',
+                  textAlign: isRtl ? 'right' : 'left',
                   transition: 'all 0.2s'
                 }}
               >
@@ -290,7 +371,7 @@ export default function AdminApp() {
             style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '8px', background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: 'none', borderRadius: '6px', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}
           >
             <LogOut size={16} />
-            <span>Sign Out</span>
+            <span>{labels.signOut}</span>
           </button>
         </div>
       </aside>
@@ -325,7 +406,7 @@ export default function AdminApp() {
             </div>
 
             <a href="/" target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: '#0284c7', textDecoration: 'none' }}>
-              <span>View Site</span>
+              <span>{labels.viewSite}</span>
               <ArrowUpRight size={16} />
             </a>
           </div>
@@ -343,19 +424,24 @@ export default function AdminApp() {
         <main style={{ padding: '24px', flex: 1 }}>
           {activeTab === 'dashboard' && (
             <div>
-              <h1 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '6px' }}>Dashboard Overview</h1>
+              <h1 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '6px' }}>{labels.overviewTitle}</h1>
               <p style={{ color: '#64748b', fontSize: '14px', marginBottom: '24px' }}>Welcome back, {admin?.email}. Here is what's happening across NovaWeb.</p>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px', marginBottom: '32px' }}>
                 {[
-                  { label: 'Total Inquiries', val: inquiries.length, icon: Headphones, color: '#0284c7', bg: '#e0f2fe' },
-                  { label: 'Active Projects', val: projects.length, icon: FolderKanban, color: '#16a34a', bg: '#dcfce7' },
-                  { label: 'Blog Articles', val: articles.length, icon: FileText, color: '#9333ea', bg: '#f3e8ff' },
-                  { label: 'Services Managed', val: services.length, icon: Wrench, color: '#d97706', bg: '#fef3c7' }
+                  { label: labels.totalInquiries, val: inquiries.length, icon: Headphones, color: '#0284c7', bg: '#e0f2fe', tab: 'leads' },
+                  { label: labels.activeProjects, val: projects.length, icon: FolderKanban, color: '#16a34a', bg: '#dcfce7', tab: 'projects' },
+                  { label: labels.blogArticles, val: articles.length, icon: FileText, color: '#9333ea', bg: '#f3e8ff', tab: 'blog' },
+                  { label: labels.servicesManaged, val: services.length, icon: Wrench, color: '#d97706', bg: '#fef3c7', tab: 'services' }
                 ].map((stat, i) => {
                   const Icon = stat.icon;
                   return (
-                    <div key={i} style={{ background: '#fff', padding: '20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '16px' }}>
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setActiveTab(stat.tab)}
+                      style={{ background: '#fff', padding: '20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '16px', textAlign: isRtl ? 'right' : 'left', cursor: 'pointer' }}
+                    >
                       <div style={{ width: '48px', height: '48px', borderRadius: '10px', background: stat.bg, color: stat.color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <Icon size={24} />
                       </div>
@@ -363,7 +449,7 @@ export default function AdminApp() {
                         <p style={{ fontSize: '13px', color: '#64748b', fontWeight: 500 }}>{stat.label}</p>
                         <p style={{ fontSize: '22px', fontWeight: 700, color: '#0f172a' }}>{stat.val}</p>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -371,8 +457,8 @@ export default function AdminApp() {
               {/* Recent Inquiries Quick Table */}
               <div style={{ background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '20px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                  <h3 style={{ fontSize: '16px', fontWeight: 600 }}>Recent Client Inquiries</h3>
-                  <button onClick={() => setActiveTab('leads')} style={{ fontSize: '13px', fontWeight: 600, color: '#0284c7', background: 'none', border: 'none', cursor: 'pointer' }}>View All Leads &rarr;</button>
+                  <h3 style={{ fontSize: '16px', fontWeight: 600 }}>{labels.recentInquiries}</h3>
+                  <button onClick={() => setActiveTab('leads')} style={{ fontSize: '13px', fontWeight: 600, color: '#0284c7', background: 'none', border: 'none', cursor: 'pointer' }}>{labels.viewAllLeads}</button>
                 </div>
                 <div style={{ overflowX: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px', textAlign: 'left' }}>
